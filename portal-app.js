@@ -1,29 +1,49 @@
 /* ==========================================================================
-   MATOYUN AKADEMİ — UYGULAMA MANTIĞI, DÖNGÜLÜ VİTRİN, KILAVUZ VE YÖNETİM
+   MATOYUN AKADEMİ — FIREBASE CANLI VERİTABANI, GOOGLE GİRİŞ VE VİTRİN
    ========================================================================== */
 (function (global) {
   'use strict';
 
-  const {
-    PackageDB,
-    ZipGameEngine,
-    COVER_SVGS,
-    DEFAULT_GAMES
-  } = global.MatOyunData;
+  const { ZipGameEngine, COVER_SVGS } = global.MatOyunData;
 
-  const STORAGE_KEY = 'matoyun_portal_games_v4';
+  /* ------------------------------------------------------------------------
+     FIREBASE YAPILANDIRMASI VE YETKİLİ YÖNETİCİ E-POSTALARI
+     ------------------------------------------------------------------------ */
+  const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyCS3dXq7fBB5PuO_A_t0XnuigNyRyqwhSk",
+    authDomain: "matoyun-akademi.firebaseapp.com",
+    databaseURL: "https://matoyun-akademi-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "matoyun-akademi",
+    storageBucket: "matoyun-akademi.firebasestorage.app",
+    messagingSenderId: "310922822721",
+    appId: "1:310922822721:web:6910dbd0e331c5a80572c0",
+    measurementId: "G-FZQ2XQD4CF"
+  };
+
+  // Menekşe Hoca'nın e-posta adresini ileride bu diziye virgülle ekleyebilirsin:
+  const ADMIN_EMAILS = [
+    'uludagmatoyun@gmail.com'
+  ];
+
+  firebase.initializeApp(FIREBASE_CONFIG);
+  const auth = firebase.auth();
+  const db = firebase.database();
+  const googleProvider = new firebase.auth.GoogleAuthProvider();
+
   const THEME_KEY = 'matoyun_portal_theme_v1';
-  const ADMIN_PASS = '1234';
   const HERO_ROTATE_MS = 6000;
+  const MAX_PACKAGE_BYTES = 4 * 1024 * 1024; // 4 MB
 
   const state = {
     games: [],
+    loadingGames: true,
+    currentUser: null,
+    isAdmin: false,
     activeView: 'showcase',
     searchQuery: '',
     selectedGrade: 'all',
     selectedTerm: 'all',
     selectedTopic: 'all',
-    adminUnlocked: false,
     adminStatusFilter: 'pending',
     submitSourceMode: 'package',
     draftCoverDataUrl: '',
@@ -34,10 +54,8 @@
     draftPackageFileName: '',
     activePlayerGame: null,
     activeGuideGame: null,
-    // Öne Çıkanlar Döngüsü
     heroIndex: 0,
     heroTimerId: null,
-    // Sınıf Araçları
     scoreA: 0,
     scoreB: 0,
     timerPresetSec: 120,
@@ -45,6 +63,9 @@
     timerIntervalId: null
   };
 
+  /* ------------------------------------------------------------------------
+     YARDIMCI FONKSİYONLAR
+     ------------------------------------------------------------------------ */
   function escapeHtml(str) {
     return String(str || '')
       .replace(/&/g, '&amp;')
@@ -54,26 +75,25 @@
       .replace(/'/g, '&#39;');
   }
 
-  function loadGamesFromStorage() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return structuredClone(DEFAULT_GAMES);
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : structuredClone(DEFAULT_GAMES);
-    } catch (err) {
-      return structuredClone(DEFAULT_GAMES);
-    }
+  function arrayBufferToBase64(buffer) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const str = String(reader.result || '');
+        const idx = str.indexOf(',');
+        resolve(idx >= 0 ? str.slice(idx + 1) : str);
+      };
+      reader.onerror = () => reject(reader.error || new Error('Dosya kodlanamadı.'));
+      reader.readAsDataURL(new Blob([buffer]));
+    });
   }
 
-  function saveGamesToStorage() {
-    try {
-      const cleanJson = JSON.stringify(state.games, (key, val) => (key.startsWith('_') ? undefined : val));
-      localStorage.setItem(STORAGE_KEY, cleanJson);
-      return true;
-    } catch (err) {
-      showToast('Meta veri kaydedilirken tarayıcı depolama uyarısı oluştu.');
-      return false;
-    }
+  function base64ToArrayBuffer(b64) {
+    const bin = atob(b64);
+    const len = bin.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
   }
 
   function showToast(message) {
@@ -123,6 +143,51 @@
   }
 
   /* ------------------------------------------------------------------------
+     GOOGLE AUTH (YÖNETİCİ ROL TANIMA)
+     ------------------------------------------------------------------------ */
+  async function handleGoogleLogin() {
+    try {
+      await auth.signInWithPopup(googleProvider);
+    } catch (err) {
+      if (err && err.code === 'auth/popup-closed-by-user') return;
+      showToast('Giriş yapılamadı: ' + (err.message || 'Bilinmeyen hata'));
+    }
+  }
+
+  async function handleGoogleLogout() {
+    try {
+      await auth.signOut();
+      showToast('Oturum kapatıldı.');
+    } catch (err) {
+      showToast('Çıkış yapılırken hata oluştu.');
+    }
+  }
+
+  function updateAuthUI() {
+    const loginBtn = document.getElementById('googleLoginBtn');
+    const userWrap = document.getElementById('userMenuWrap');
+    const emailLabel = document.getElementById('userEmailLabel');
+    const adminTab = document.getElementById('adminNavTab');
+
+    if (state.currentUser) {
+      loginBtn.classList.add('hidden');
+      userWrap.classList.remove('hidden');
+      emailLabel.textContent = state.currentUser.email || state.currentUser.displayName || 'Kullanıcı';
+      emailLabel.title = state.currentUser.email || '';
+    } else {
+      loginBtn.classList.remove('hidden');
+      userWrap.classList.add('hidden');
+      emailLabel.textContent = '';
+    }
+
+    adminTab.classList.toggle('hidden', !state.isAdmin);
+    if (!state.isAdmin && state.activeView === 'admin') {
+      setActiveView('showcase');
+    }
+    if (state.activeView === 'admin') renderAdminPanel();
+  }
+
+  /* ------------------------------------------------------------------------
      ÖNE ÇIKANLAR DÖNGÜSÜ (CAROUSEL)
      ------------------------------------------------------------------------ */
   function stopHeroAutoplay() {
@@ -165,9 +230,7 @@
 
     container.innerHTML = `
       <article class="hero-card" id="heroCardEl">
-        <div class="hero-media">
-          ${renderCoverMarkup(current)}
-        </div>
+        <div class="hero-media">${renderCoverMarkup(current)}</div>
         <div class="hero-body">
           <div class="hero-kicker">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
@@ -185,9 +248,7 @@
           </div>
           <div class="hero-actions">
             <button class="btn btn-hero-play" data-play-id="${escapeHtml(current.id)}">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                <polygon points="6 4 20 12 6 20 6 4"></polygon>
-              </svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
               <span>Hemen Oyna</span>
             </button>
             <button class="btn btn-hero-ghost" data-guide-id="${escapeHtml(current.id)}">
@@ -240,14 +301,15 @@
     if (!keepTimer) startHeroAutoplay();
   }
 
+  /* ------------------------------------------------------------------------
+     FİLTRELER VE KART IZGARASI
+     ------------------------------------------------------------------------ */
   function renderFilters() {
     const approved = getApprovedGames();
 
     const termSelect = document.getElementById('termFilterSelect');
     const terms = Array.from(new Set(approved.map(g => g.term || '2026-2027 Güz'))).sort().reverse();
-    if (state.selectedTerm !== 'all' && !terms.includes(state.selectedTerm)) {
-      state.selectedTerm = 'all';
-    }
+    if (state.selectedTerm !== 'all' && !terms.includes(state.selectedTerm)) state.selectedTerm = 'all';
     termSelect.innerHTML = `<option value="all">Tüm Dönemler (${approved.length})</option>` +
       terms.map(t => {
         const c = approved.filter(g => (g.term || '2026-2027 Güz') === t).length;
@@ -299,7 +361,6 @@
 
   function buildGameCardHtml(game, isPreview) {
     const srcBadgeClass = game.sourceType === 'zip' ? 'source-badge zip' : 'source-badge';
-
     return `
       <article class="game-card">
         <div class="card-cover">
@@ -326,16 +387,14 @@
               <span>${escapeHtml(game.creator || 'Öğrenci Yapımı')}</span>
             </div>
             <div class="card-actions">
-              <button class="icon-btn icon-btn-sm" ${isPreview ? 'type="button" disabled' : `data-guide-id="${escapeHtml(game.id)}"`} title="Öğretmen Kılavuzu ve Kazanım Kartı" aria-label="Öğretmen Kılavuzu">
+              <button class="icon-btn icon-btn-sm" ${isPreview ? 'type="button" disabled' : `data-guide-id="${escapeHtml(game.id)}"`} title="Öğretmen Kılavuzu" aria-label="Öğretmen Kılavuzu">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
                   <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
                 </svg>
               </button>
               <button class="btn btn-primary btn-sm" ${isPreview ? 'type="button" disabled' : `data-play-id="${escapeHtml(game.id)}"`}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                  <polygon points="6 4 20 12 6 20 6 4"></polygon>
-                </svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
                 <span>Oyna</span>
               </button>
             </div>
@@ -349,8 +408,13 @@
     const countEl = document.getElementById('resultsCount');
     const q = state.searchQuery.trim().toLowerCase();
 
-    const approved = getApprovedGames();
+    if (state.loadingGames) {
+      countEl.textContent = 'Yükleniyor...';
+      grid.innerHTML = `<div class="empty-state"><h3>Arşiv yükleniyor...</h3><p>Ortak veritabanına bağlanılıyor.</p></div>`;
+      return;
+    }
 
+    const approved = getApprovedGames();
     if (approved.length === 0) {
       countEl.textContent = '0 materyal listeleniyor';
       grid.innerHTML = `
@@ -385,12 +449,8 @@
     if (filtered.length === 0) {
       grid.innerHTML = `
         <div class="empty-state">
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-muted);">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
           <h3>Seçili filtrelere uygun materyal bulunamadı</h3>
-          <p>Arama metnini değiştirebilir veya dönem, sınıf ve konu filtrelerini sıfırlayabilirsiniz.</p>
+          <p>Arama metnini değiştirebilir veya filtreleri sıfırlayabilirsiniz.</p>
           <button class="btn btn-secondary btn-sm" id="clearAllFiltersBtn">Filtreleri Sıfırla</button>
         </div>`;
       document.getElementById('clearAllFiltersBtn').addEventListener('click', () => {
@@ -415,7 +475,9 @@
     });
   }
 
-  /* ÖĞRETMEN KILAVUZU MODALI */
+  /* ------------------------------------------------------------------------
+     ÖĞRETMEN KILAVUZU VE SINIF ARAÇLARI
+     ------------------------------------------------------------------------ */
   function openGuideById(id) {
     const game = state.games.find(g => g.id === id);
     if (game) openGuideModal(game);
@@ -437,11 +499,9 @@
       ${game.hasBuiltInScoring ? `<span class="tag-code">Yerleşik Skor / Düello Sistemi Mevcut</span>` : ''}`;
 
     const misconceptionText = game.misconception && game.misconception.trim()
-      ? game.misconception
-      : 'Bu materyal için özel kavram yanılgısı notu henüz girilmemiştir.';
+      ? game.misconception : 'Bu materyal için özel kavram yanılgısı notu henüz girilmemiştir.';
     const teacherNoteText = game.teacherNote && game.teacherNote.trim()
-      ? game.teacherNote
-      : 'Oyun akıllı tahtada tam ekran açılarak sınıfça veya bireysel pekiştirme aşamasında uygulanabilir.';
+      ? game.teacherNote : 'Oyun akıllı tahtada tam ekran açılarak sınıfça veya bireysel pekiştirme aşamasında uygulanabilir.';
 
     document.getElementById('guideBody').innerHTML = `
       <div class="guide-meta-grid">
@@ -464,7 +524,6 @@
     state.activeGuideGame = null;
   }
 
-  /* SINIF ARAÇLARI (SKORBORD VE SAYAÇ) */
   function formatTime(sec) {
     const safe = Math.max(0, Math.floor(sec));
     return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`;
@@ -538,7 +597,9 @@
     updateTimerUI();
   }
 
-  /* OYUN GÖNDERME FORMU */
+  /* ------------------------------------------------------------------------
+     OYUN GÖNDERME FORMU (FIREBASE'E KAYIT)
+     ------------------------------------------------------------------------ */
   function getDraftGameFromForm() {
     const title = document.getElementById('subTitle').value.trim();
     const creator = document.getElementById('subCreator').value.trim();
@@ -586,13 +647,12 @@
       fallbackSvgKey,
       sourceType,
       gameUrl: isPackageMode ? `arsiv://${state.draftPackageFileName || 'oyun.zip'}` : gameUrlInput,
-      packageId: '',
       packageFiles: [...state.draftZipFiles],
-      htmlContent: isPackageMode && state.draftPackageKind === 'html' ? state.draftHtmlContent : '',
+      _tempHtmlContent: isPackageMode && state.draftPackageKind === 'html' ? state.draftHtmlContent : '',
       _tempZipBuffer: isPackageMode && state.draftPackageKind === 'zip' ? state.draftZipBuffer : null,
       status: 'pending',
       featured: false,
-      createdAt: new Date().toISOString().slice(0, 10)
+      createdAt: Date.now()
     };
   }
 
@@ -639,7 +699,9 @@
     renderLivePreview();
   }
 
-  /* HOCA ONAY PANELİ */
+  /* ------------------------------------------------------------------------
+     HOCA ONAY PANELİ (FIREBASE GÜNCELLEMELERİ)
+     ------------------------------------------------------------------------ */
   function updatePendingBadge() {
     const pendingCount = state.games.filter(g => g.status === 'pending').length;
     const badge = document.getElementById('pendingNavBadge');
@@ -653,20 +715,8 @@
       exportedAt: new Date().toISOString(),
       totalCount: state.games.length,
       approvedCount: getApprovedGames().length,
-      games: state.games.map(g => ({
-        id: g.id, title: g.title, creator: g.creator, grade: g.grade,
-        term: g.term || '2026-2027 Güz', topic: g.topic, outcome: g.outcome || '',
-        stage: g.stage || 'Konu Pekiştirme', playMode: g.playMode || 'Bireysel Çalışma',
-        duration: g.duration || '10-15 dk', description: g.description,
-        misconception: g.misconception || '', teacherNote: g.teacherNote || '',
-        hasBuiltInScoring: Boolean(g.hasBuiltInScoring),
-        coverUrl: g.coverUrl && g.coverUrl.startsWith('data:') ? '[yerel-gorsel]' : (g.coverUrl || ''),
-        fallbackSvgKey: g.fallbackSvgKey || 'generic', sourceType: g.sourceType,
-        gameUrl: g.gameUrl, packageFiles: g.packageFiles || [],
-        status: g.status, featured: Boolean(g.featured), createdAt: g.createdAt
-      }))
+      games: state.games
     };
-
     const blob = new Blob([JSON.stringify(exported, null, 2)], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -682,9 +732,9 @@
   function renderAdminPanel() {
     const loginCard = document.getElementById('adminLoginCard');
     const dash = document.getElementById('adminDashboard');
-    loginCard.classList.toggle('hidden', state.adminUnlocked);
-    dash.classList.toggle('hidden', !state.adminUnlocked);
-    if (!state.adminUnlocked) return;
+    loginCard.classList.toggle('hidden', state.isAdmin);
+    dash.classList.toggle('hidden', !state.isAdmin);
+    if (!state.isAdmin) return;
 
     const counts = {
       pending: state.games.filter(g => g.status === 'pending').length,
@@ -751,7 +801,6 @@
           <h3 style="margin:0 0 4px; font-size:1.02rem;">${escapeHtml(g.title)}</h3>
           <div style="font-size:0.84rem; color:var(--text-muted); margin-bottom:6px;">
             Yapımcı: <strong>${escapeHtml(g.creator)}</strong> • Kaynak: <span style="font-family:var(--font-mono);">${escapeHtml(g.gameUrl || 'ZIP / HTML')}</span>
-            ${g.packageFiles && g.packageFiles.length ? ` (${g.packageFiles.length} dosya)` : ''}
           </div>
           <p style="margin:0; font-size:0.86rem; color:var(--text-secondary);">${escapeHtml(g.description)}</p>
         </div>
@@ -762,11 +811,12 @@
           ${g.status === 'approved' && !g.featured ? `<button class="btn btn-outline btn-sm" data-admin-action="feature" data-id="${escapeHtml(g.id)}">Öne Çıkar</button>` : ''}
           ${g.status !== 'hidden' ? `<button class="btn btn-outline btn-sm" data-admin-action="hide" data-id="${escapeHtml(g.id)}">Gizle</button>` : ''}
           ${g.status !== 'rejected' ? `<button class="btn btn-danger btn-sm" data-admin-action="reject" data-id="${escapeHtml(g.id)}">Reddet</button>` : ''}
+          <button class="btn btn-outline btn-sm" data-admin-action="delete" data-id="${escapeHtml(g.id)}">Sil</button>
         </div>
       </div>`).join('');
 
     listEl.querySelectorAll('[data-admin-action]').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const id = btn.dataset.id;
         const action = btn.dataset.adminAction;
         const target = state.games.find(x => x.id === id);
@@ -774,30 +824,39 @@
 
         if (action === 'guide') { openGuideModal(target); return; }
         if (action === 'preview') { openGamePlayer(target); return; }
-        if (action === 'approve') {
-          target.status = 'approved';
-          showToast(`"${target.title}" onaylandı ve bölüm arşivine eklendi.`);
-        } else if (action === 'hide') {
-          target.status = 'hidden';
-          if (target.featured) target.featured = false;
-          showToast(`"${target.title}" vitrinden gizlendi.`);
-        } else if (action === 'reject') {
-          target.status = 'rejected';
-          if (target.featured) target.featured = false;
-          showToast(`"${target.title}" reddedildi.`);
-        } else if (action === 'feature') {
-          state.games.forEach(x => { x.featured = (x.id === id); });
-          state.heroIndex = 0;
-          showToast(`"${target.title}" öne çıkan oyun olarak ayarlandı.`);
-        }
 
-        saveGamesToStorage();
-        refreshAllViews();
+        try {
+          if (action === 'approve') {
+            await db.ref(`games/${id}`).update({ status: 'approved' });
+            showToast(`"${target.title}" onaylandı ve tüm cihazlarda yayına alındı.`);
+          } else if (action === 'hide') {
+            await db.ref(`games/${id}`).update({ status: 'hidden', featured: false });
+            showToast(`"${target.title}" vitrinden gizlendi.`);
+          } else if (action === 'reject') {
+            await db.ref(`games/${id}`).update({ status: 'rejected', featured: false });
+            showToast(`"${target.title}" reddedildi.`);
+          } else if (action === 'feature') {
+            const updates = {};
+            state.games.forEach(x => { updates[`games/${x.id}/featured`] = (x.id === id); });
+            await db.ref().update(updates);
+            state.heroIndex = 0;
+            showToast(`"${target.title}" öne çıkan oyun olarak ayarlandı.`);
+          } else if (action === 'delete') {
+            if (!confirm(`"${target.title}" kalıcı olarak silinsin mi?`)) return;
+            await db.ref(`games/${id}`).remove();
+            await db.ref(`packages/${id}`).remove();
+            showToast(`"${target.title}" arşivden silindi.`);
+          }
+        } catch (err) {
+          showToast('İşlem sırasında veritabanı hatası oluştu: ' + (err.message || ''));
+        }
       });
     });
   }
 
-  /* GÖMÜLÜ OYNATICI */
+  /* ------------------------------------------------------------------------
+     GÖMÜLÜ OYNATICI (FIREBASE'DEN ZIP/HTML ÇEKME DESTEKLİ)
+     ------------------------------------------------------------------------ */
   function setIframeHtml(html) {
     const iframe = document.getElementById('gameIframe');
     iframe.removeAttribute('srcdoc');
@@ -852,18 +911,32 @@
       if (game._tempZipBuffer) {
         return { mode: 'zipBuffer', buffer: game._tempZipBuffer, displayUrl: `matoyun.com.tr / zip / ${game.title}` };
       }
-      if (game.packageId) {
-        const storedBuffer = await PackageDB.get(game.packageId);
-        if (!storedBuffer) throw new Error('Bu ZIP paketi tarayıcı önbelleğinde bulunamadı. Lütfen dosyayı yeniden yükleyin.');
-        return { mode: 'zipBuffer', buffer: storedBuffer, displayUrl: `matoyun.com.tr / zip / ${game.title}` };
+      if (game.hasCloudPackage) {
+        document.getElementById('playerAddressText').textContent = 'Oyun paketi sunucudan indiriliyor...';
+        const snap = await db.ref(`packages/${game.id}`).once('value');
+        const pkg = snap.val();
+        if (!pkg || !pkg.data) throw new Error('Oyun paketi veritabanında bulunamadı.');
+        const buf = base64ToArrayBuffer(pkg.data);
+        return { mode: 'zipBuffer', buffer: buf, displayUrl: `matoyun.com.tr / zip / ${game.title}` };
       }
       if (game.gameUrl && !game.gameUrl.startsWith('arsiv://')) {
         return { mode: 'url', url: game.gameUrl, displayUrl: `matoyun.com.tr / ${game.gameUrl.replace(/^\.\//, '')}` };
       }
     }
-    if (game.sourceType === 'file' && game.htmlContent) {
-      return { mode: 'html', html: game.htmlContent, displayUrl: `matoyun.com.tr / yuklenen / ${game.title}` };
+
+    if (game.sourceType === 'file') {
+      if (game._tempHtmlContent) {
+        return { mode: 'html', html: game._tempHtmlContent, displayUrl: `matoyun.com.tr / html / ${game.title}` };
+      }
+      if (game.hasCloudPackage) {
+        document.getElementById('playerAddressText').textContent = 'Oyun sunucudan indiriliyor...';
+        const snap = await db.ref(`packages/${game.id}`).once('value');
+        const pkg = snap.val();
+        if (!pkg || !pkg.data) throw new Error('Oyun dosyası veritabanında bulunamadı.');
+        return { mode: 'html', html: pkg.data, displayUrl: `matoyun.com.tr / html / ${game.title}` };
+      }
     }
+
     return {
       mode: 'url',
       url: game.gameUrl,
@@ -919,7 +992,9 @@
     showToast('Oyun yeniden başlatıldı.');
   }
 
-  /* GÖRÜNÜM GEÇİŞİ VE TEMA */
+  /* ------------------------------------------------------------------------
+     GÖRÜNÜM GEÇİŞİ, TEMA VE OLAY DİNLEYİCİLERİ
+     ------------------------------------------------------------------------ */
   function setActiveView(viewName) {
     state.activeView = viewName;
     ['showcase', 'submit', 'admin'].forEach(v => {
@@ -950,6 +1025,10 @@
   }
 
   function bindEvents() {
+    document.getElementById('googleLoginBtn').addEventListener('click', handleGoogleLogin);
+    document.getElementById('adminGoogleLoginBtn').addEventListener('click', handleGoogleLogin);
+    document.getElementById('googleLogoutBtn').addEventListener('click', handleGoogleLogout);
+
     document.querySelectorAll('.nav-tab').forEach(tab => {
       tab.addEventListener('click', () => setActiveView(tab.dataset.view));
     });
@@ -999,6 +1078,11 @@
     document.getElementById('subCoverFile').addEventListener('change', e => {
       const file = e.target.files[0];
       if (!file) return;
+      if (file.size > 1024 * 1024) {
+        showToast('Kapak görseli 1 MB boyutundan küçük olmalıdır.');
+        e.target.value = '';
+        return;
+      }
       const reader = new FileReader();
       reader.onload = () => {
         state.draftCoverDataUrl = String(reader.result || '');
@@ -1011,6 +1095,11 @@
     document.getElementById('subPackageFile').addEventListener('change', async e => {
       const file = e.target.files[0];
       if (!file) return;
+      if (file.size > MAX_PACKAGE_BYTES) {
+        showToast('Dosya boyutu 4 MB sınırını aşıyor. Daha büyük oyunlar için URL / Klasör Yolu seçeneğini kullanın.');
+        e.target.value = '';
+        return;
+      }
       const isZip = /\.zip$/i.test(file.name);
       try {
         if (isZip) {
@@ -1075,44 +1164,59 @@
         return;
       }
 
-      const newGame = getDraftGameFromForm();
-      newGame.id = 'oyun-' + Date.now();
-      newGame.status = 'pending';
+      const submitBtn = document.getElementById('submitGameBtn');
+      submitBtn.disabled = true;
 
-      if (newGame.sourceType === 'zip' && newGame._tempZipBuffer) {
-        const pkgId = 'pkg-' + newGame.id;
-        try {
-          await PackageDB.put(pkgId, newGame._tempZipBuffer);
-          newGame.packageId = pkgId;
-        } catch (err) {
-          showToast('ZIP paketi bu oturum boyunca bellekte tutuluyor.');
+      try {
+        const draft = getDraftGameFromForm();
+        const gameId = 'oyun-' + Date.now();
+        let hasCloudPackage = false;
+
+        if (draft.sourceType === 'zip' && draft._tempZipBuffer) {
+          showToast('Oyun paketi buluta yükleniyor...');
+          const b64 = await arrayBufferToBase64(draft._tempZipBuffer);
+          await db.ref(`packages/${gameId}`).set({ kind: 'zip', data: b64 });
+          hasCloudPackage = true;
+        } else if (draft.sourceType === 'file' && draft._tempHtmlContent) {
+          showToast('Oyun dosyası buluta yükleniyor...');
+          await db.ref(`packages/${gameId}`).set({ kind: 'html', data: draft._tempHtmlContent });
+          hasCloudPackage = true;
         }
+
+        const record = {
+          id: gameId,
+          title: draft.title,
+          creator: draft.creator,
+          grade: draft.grade,
+          term: draft.term,
+          topic: draft.topic,
+          outcome: draft.outcome,
+          stage: draft.stage,
+          playMode: draft.playMode,
+          duration: draft.duration,
+          description: draft.description,
+          misconception: draft.misconception,
+          teacherNote: draft.teacherNote,
+          hasBuiltInScoring: draft.hasBuiltInScoring,
+          coverUrl: draft.coverUrl,
+          fallbackSvgKey: draft.fallbackSvgKey,
+          sourceType: draft.sourceType,
+          gameUrl: draft.gameUrl,
+          packageFiles: draft.packageFiles,
+          hasCloudPackage,
+          status: 'pending',
+          featured: false,
+          createdAt: Date.now()
+        };
+
+        await db.ref(`games/${gameId}`).set(record);
+        resetSubmissionForm();
+        showToast(`"${record.title}" hoca onay kuyruğuna gönderildi.`);
+      } catch (err) {
+        showToast('Gönderim başarısız: ' + (err.message || 'Bağlantı hatası'));
+      } finally {
+        submitBtn.disabled = false;
       }
-
-      state.games.unshift(newGame);
-      saveGamesToStorage();
-      refreshAllViews();
-      resetSubmissionForm();
-      showToast(`"${newGame.title}" hoca onay kuyruğuna eklendi.`);
-    });
-
-    document.getElementById('adminLoginForm').addEventListener('submit', e => {
-      e.preventDefault();
-      const val = document.getElementById('adminPasswordInput').value.trim();
-      if (val === ADMIN_PASS) {
-        state.adminUnlocked = true;
-        document.getElementById('adminPasswordInput').value = '';
-        renderAdminPanel();
-        showToast('Hoca Onay Paneli açıldı.');
-      } else {
-        showToast('Hatalı şifre. Demo şifresi: 1234');
-      }
-    });
-
-    document.getElementById('adminLogoutBtn').addEventListener('click', () => {
-      state.adminUnlocked = false;
-      renderAdminPanel();
-      showToast('Yönetici oturumu kapatıldı.');
     });
 
     document.getElementById('exportCatalogBtn').addEventListener('click', exportCatalogAsJson);
@@ -1133,7 +1237,7 @@
           hasBuiltInScoring: false,
           sourceType: isZip ? 'zip' : 'file',
           gameUrl: `inceleme://${file.name}`,
-          htmlContent: isZip ? '' : await file.text(),
+          _tempHtmlContent: isZip ? '' : await file.text(),
           _tempZipBuffer: isZip ? await file.arrayBuffer() : null
         };
         openGamePlayer(tempGame);
@@ -1143,22 +1247,11 @@
       e.target.value = '';
     });
 
-    document.getElementById('resetDemoDataBtn').addEventListener('click', async () => {
-      state.games = [];
-      state.heroIndex = 0;
-      saveGamesToStorage();
-      try { await PackageDB.clear(); } catch (e) {}
-      refreshAllViews();
-      showToast('Arşiv temizlendi.');
-    });
-
     document.getElementById('playerBackBtn').addEventListener('click', closeGamePlayer);
     document.getElementById('playerRestartBtn').addEventListener('click', restartActiveGame);
-
     document.getElementById('playerGuideBtn').addEventListener('click', () => {
       if (state.activePlayerGame) openGuideModal(state.activePlayerGame);
     });
-
     document.getElementById('playerToolsToggleBtn').addEventListener('click', () => {
       const drawer = document.getElementById('classroomToolsDrawer');
       const btn = document.getElementById('playerToolsToggleBtn');
@@ -1166,7 +1259,6 @@
       drawer.classList.toggle('hidden', !willOpen);
       btn.classList.toggle('active-toggle', willOpen);
     });
-
     document.getElementById('playerFullscreenBtn').addEventListener('click', () => {
       const shell = document.getElementById('playerShell');
       if (!document.fullscreenElement) {
@@ -1175,7 +1267,6 @@
         document.exitFullscreen().catch(() => {});
       }
     });
-
     document.addEventListener('fullscreenchange', () => {
       document.getElementById('fullscreenBtnLabel').textContent =
         document.fullscreenElement ? 'Tam Ekrandan Çık' : 'Tam Ekran';
@@ -1189,18 +1280,15 @@
         updateScoresUI();
       });
     });
-
     document.getElementById('resetScoresBtn').addEventListener('click', () => {
       state.scoreA = 0;
       state.scoreB = 0;
       updateScoresUI();
       showToast('Takım puanları sıfırlandı.');
     });
-
     document.querySelectorAll('[data-timer-preset]').forEach(btn => {
       btn.addEventListener('click', () => setTimerPreset(Number(btn.dataset.timerPreset)));
     });
-
     document.getElementById('timerStartPauseBtn').addEventListener('click', toggleTimerStartPause);
     document.getElementById('timerResetBtn').addEventListener('click', () => {
       stopTimerInterval();
@@ -1221,11 +1309,8 @@
 
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
-      if (!document.getElementById('guideModal').classList.contains('hidden')) {
-        closeGuideModal();
-      } else if (!document.getElementById('playerModal').classList.contains('hidden') && !document.fullscreenElement) {
-        closeGamePlayer();
-      }
+      if (!document.getElementById('guideModal').classList.contains('hidden')) closeGuideModal();
+      else if (!document.getElementById('playerModal').classList.contains('hidden') && !document.fullscreenElement) closeGamePlayer();
     });
   }
 
@@ -1234,11 +1319,29 @@
       try { return localStorage.getItem(THEME_KEY) || 'light'; } catch (e) { return 'light'; }
     })();
     applyTheme(savedTheme);
-    state.games = loadGamesFromStorage();
     updateScoresUI();
     updateTimerUI();
     bindEvents();
-    refreshAllViews();
+
+    // Oturum durumunu canlı dinle
+    auth.onAuthStateChanged(user => {
+      state.currentUser = user;
+      const email = user && user.email ? user.email.toLowerCase() : '';
+      state.isAdmin = Boolean(email && ADMIN_EMAILS.includes(email));
+      updateAuthUI();
+    });
+
+    // Firebase veritabanını canlı dinle
+    db.ref('games').on('value', snapshot => {
+      const val = snapshot.val() || {};
+      state.games = Object.values(val).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      state.loadingGames = false;
+      refreshAllViews();
+    }, err => {
+      state.loadingGames = false;
+      refreshAllViews();
+      showToast('Veritabanı okunamadı: ' + (err.message || ''));
+    });
   }
 
   init();
