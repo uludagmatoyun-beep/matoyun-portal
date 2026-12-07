@@ -46,7 +46,7 @@
           <span>Oyun Gönder</span>
         </button>
 
-        <button class="nav-tab" data-view="admin">
+        <button class="nav-tab hidden" id="adminNavTab" data-view="admin">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
           </svg>
@@ -56,6 +56,20 @@
       </nav>
 
       <div class="header-actions">
+        <button class="btn btn-secondary btn-sm" id="googleLoginBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+            <polyline points="10 17 15 12 10 7"></polyline>
+            <line x1="15" y1="12" x2="3" y2="12"></line>
+          </svg>
+          <span>Giriş Yap</span>
+        </button>
+
+        <div id="userMenuWrap" class="hidden" style="display:flex; align-items:center; gap:8px;">
+          <span id="userEmailLabel" style="font-size:0.8rem; font-weight:600; color:var(--text-secondary); max-width:170px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+          <button class="btn btn-outline btn-sm" id="googleLogoutBtn">Çıkış</button>
+        </div>
+
         <button class="icon-btn" id="themeToggleBtn" aria-label="Temayı değiştir" title="Açık / Koyu Tema Değiştir">
           <svg id="themeIconMoon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
@@ -129,7 +143,7 @@
         <div class="panel-card">
           <div class="panel-header">
             <h2>Bölüm Arşivine Yeni Oyun Gönder</h2>
-            <p>HTML5 oyununuzu (<strong>.zip</strong> paketi, tek <strong>.html</strong> veya klasör bağlantısı) ve öğretmen kılavuzu bilgilerini ekleyip onaya gönderin.</p>
+            <p>HTML5 oyununuzu (<strong>.zip</strong> paketi, tek <strong>.html</strong> veya web bağlantısı) ve öğretmen kılavuzu bilgilerini ekleyip onaya gönderin.</p>
           </div>
 
           <form id="submitGameForm">
@@ -249,7 +263,7 @@
 
               <div class="form-group full">
                 <label class="form-label" for="subCoverUrl">Kapak Görseli Bağlantısı veya Yükleme (Opsiyonel)</label>
-                <input class="form-control" id="subCoverUrl" placeholder="./oyunlar/oyun-adi/kapak.png veya https://..." />
+                <input class="form-control" id="subCoverUrl" placeholder="https://..." />
                 <div class="file-drop" style="margin-top: 6px;">
                   <span class="file-drop-info" id="coverFileLabel">Görsel seçilmezse yukarıdaki özel SVG kapak kullanılır.</span>
                   <label class="btn btn-secondary btn-sm" for="subCoverFile">Görsel Seç</label>
@@ -266,24 +280,24 @@
               </div>
 
               <div class="form-group full" id="subSourcePackageGroup">
-                <label class="form-label">Oyun ZIP Arşivi (.zip) veya Tek Dosya (.html) Seçin *</label>
+                <label class="form-label">Oyun ZIP Arşivi (.zip) veya Tek Dosya (.html) Seçin * (Maks. 4 MB)</label>
                 <div class="file-drop">
                   <span class="file-drop-info" id="packageFileLabel">Henüz .zip veya .html dosyası seçilmedi</span>
                   <label class="btn btn-secondary btn-sm" for="subPackageFile">.zip / .html Seç</label>
                   <input type="file" id="subPackageFile" accept=".zip,.html,.htm,application/zip,application/x-zip-compressed" class="hidden" />
                 </div>
                 <div class="zip-manifest hidden" id="zipManifestPreview"></div>
-                <span class="form-hint">İçinde <code>index.html</code>, <code>style.css</code>, <code>.js</code> ve <code>.png/.mp3</code> dosyaları bulunan <code>oyun.zip</code> arşivini doğrudan yükleyebilirsiniz.</span>
+                <span class="form-hint">İçinde <code>index.html</code>, <code>style.css</code>, <code>.js</code> dosyaları bulunan <code>oyun.zip</code> arşivini doğrudan yükleyebilirsiniz.</span>
               </div>
 
               <div class="form-group full hidden" id="subSourceUrlGroup">
                 <label class="form-label" for="subGameUrl">Oyun Yolu veya Adresi *</label>
-                <input class="form-control" id="subGameUrl" placeholder="./oyunlar/oyun-adi/index.html veya https://..." />
-                <span class="form-hint">GitHub Pages yapısında <code>./oyunlar/klasor-adi/index.html</code> biçiminde göreli yol verebilirsiniz.</span>
+                <input class="form-control" id="subGameUrl" placeholder="https://... veya ./oyunlar/oyun-adi/index.html" />
+                <span class="form-hint">itch.io, GitHub Pages veya göreli klasör bağlantısı verebilirsiniz.</span>
               </div>
 
               <div class="form-group full" style="flex-direction: row; flex-wrap: wrap; gap: 10px; margin-top: 6px;">
-                <button type="submit" class="btn btn-primary">
+                <button type="submit" class="btn btn-primary" id="submitGameBtn">
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="22" y1="2" x2="11" y2="13"></line>
                     <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
@@ -312,7 +326,7 @@
           </div>
 
           <div class="info-box">
-            <strong>Sürdürülebilir Bölüm Arşivi:</strong> Eklediğiniz akademik dönem, kazanım kodu ve kavram yanılgısı bilgileri sonraki dönemlerdeki öğretmen adaylarının ve sınıf öğretmenlerinin materyali doğru ders aşamasında kullanmasını sağlar.
+            <strong>Ortak Bölüm Arşivi:</strong> Gönderdiğiniz oyun doğrudan bulut veritabanına iletilir; hoca onayladığı anda tüm cihazlarda yayına girer.
           </div>
         </aside>
       </div>
@@ -327,22 +341,18 @@
             <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
           </svg>
         </div>
-        <h2 style="margin: 0 0 6px; font-size: 1.3rem;">Hoca Onay Paneli</h2>
+        <h2 style="margin: 0 0 6px; font-size: 1.3rem;">Yetkili Öğretmen Girişi</h2>
         <p style="margin: 0 0 20px; color: var(--text-muted); font-size: 0.9rem;">
-          Onay bekleyen öğrenci oyunlarını incelemek, arşiv kataloğunu dışa aktarmak ve yayın durumlarını yönetmek için yönetici şifresini girin.
+          Bu alan yalnızca tanımlı öğretmen e-posta adresleri içindir. Devam etmek için yetkili Google hesabınızla giriş yapın.
         </p>
-        <form id="adminLoginForm" style="display: flex; flex-direction: column; gap: 12px;">
-          <input type="password" id="adminPasswordInput" class="form-control" placeholder="Yönetici şifresi" autocomplete="current-password" required />
-          <button type="submit" class="btn btn-primary" style="width: 100%;">Panele Giriş Yap</button>
-          <span class="form-hint">Demo şifresi: <strong>1234</strong></span>
-        </form>
+        <button type="button" class="btn btn-primary" id="adminGoogleLoginBtn" style="width: 100%;">Google ile Giriş Yap</button>
       </div>
 
       <div id="adminDashboard" class="hidden">
         <div class="section-head">
           <div>
             <h2 class="section-title">Akademik Denetim ve Arşiv Yönetimi</h2>
-            <span class="result-meta">Onaylanan oyunları JSON olarak dışa aktarabilir veya yerel arşivleri inceleyebilirsiniz.</span>
+            <span class="result-meta">Onayladığınız oyunlar tüm telefon ve bilgisayarlarda anında yayınlanır.</span>
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button class="btn btn-primary btn-sm" id="exportCatalogBtn" title="Onaylı ve kayıtlı oyun kataloğunu JSON olarak indir">
@@ -360,8 +370,6 @@
               <span>Hızlı ZIP Ön İzle</span>
             </label>
             <input type="file" id="adminQuickZipInput" accept=".zip,.html,.htm,application/zip,application/x-zip-compressed" class="hidden" />
-            <button class="btn btn-outline btn-sm" id="resetDemoDataBtn">Arşivi Temizle</button>
-            <button class="btn btn-outline btn-sm" id="adminLogoutBtn">Oturumu Kapat</button>
           </div>
         </div>
 
@@ -536,6 +544,11 @@
 
   <!-- BİLDİRİM ALANI -->
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <!-- FIREBASE COMPAT SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <script src="./portal-data.js"></script>
   <script src="./portal-app.js"></script>
