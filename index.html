@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MatOyun Akademi — İlköğretim Matematik Eğitim Oyunları Arşivi</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+
+  <!-- ÜST ÇUBUK (HEADER) -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#vitrin" class="brand" id="brandHomeBtn">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="8" height="8" rx="2"></rect>
+            <rect x="13" y="3" width="8" height="8" rx="2"></rect>
+            <rect x="3" y="13" width="8" height="8" rx="2"></rect>
+            <path d="M17 13v8M13 17h8"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">MatOyun Akademi</div>
+          <div class="brand-sub">İlköğretim Matematik Öğretmenliği • Bölüm Oyun Arşivi</div>
+        </div>
+      </a>
+
+      <nav class="main-nav" aria-label="Ana Menü">
+        <button class="nav-tab active" data-view="showcase">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+          <span>Oyun Vitrini</span>
+        </button>
+
+        <button class="nav-tab" data-view="submit">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span>Oyun Gönder</span>
+        </button>
+
+        <button class="nav-tab" data-view="admin">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+          <span>Hoca Onay Paneli</span>
+          <span class="nav-badge hidden" id="pendingNavBadge">0</span>
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-btn" id="themeToggleBtn" aria-label="Temayı değiştir" title="Açık / Koyu Tema Değiştir">
+          <svg id="themeIconMoon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <svg id="themeIconSun" class="hidden" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ANA İÇERİK -->
+  <main class="container main-content">
+
+    <!-- SEKME 1: OYUN VİTRİNİ -->
+    <section id="view-showcase">
+      <div id="heroContainer"></div>
+
+      <div class="filter-panel" aria-label="Oyun Filtreleme">
+        <div class="filter-top">
+          <div class="search-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="searchInput" class="search-input" placeholder="Oyun adı, konu, kazanım kodu (örn. M.6.1.4.1) veya yapımcı ara..." />
+            <button class="search-clear hidden" id="searchClearBtn" aria-label="Aramayı temizle">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+
+          <div class="archive-select-wrap" title="Akademik dönem arşivine göre filtrele">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <select id="termFilterSelect" class="archive-select" aria-label="Akademik Dönem Filtresi"></select>
+          </div>
+
+          <div class="grade-pills" id="gradeFilterContainer" role="group" aria-label="Sınıf Düzeyi Filtresi"></div>
+        </div>
+
+        <div class="topic-row" id="topicFilterContainer" role="group" aria-label="Konu ve Kazanım Etiketleri"></div>
+      </div>
+
+      <div class="section-head">
+        <h2 class="section-title">Bölüm Oyun Arşivi</h2>
+        <span class="result-meta" id="resultsCount"></span>
+      </div>
+
+      <div class="games-grid" id="gamesGrid"></div>
+    </section>
+
+    <!-- SEKME 2: ÖĞRENCİ OYUN GÖNDERME -->
+    <section id="view-submit" class="hidden">
+      <div class="split-layout">
+        <div class="panel-card">
+          <div class="panel-header">
+            <h2>Bölüm Arşivine Yeni Oyun Gönder</h2>
+            <p>HTML5 oyununuzu (<strong>.zip</strong> paketi, tek <strong>.html</strong> veya klasör bağlantısı) ve öğretmen kılavuzu bilgilerini ekleyip onaya gönderin.</p>
+          </div>
+
+          <form id="submitGameForm">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="subTitle">Oyun Adı *</label>
+                <input class="form-control" id="subTitle" required placeholder="Örn: Matematik Macerası" />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="subCreator">Yapımcı / Grup Adı *</label>
+                <input class="form-control" id="subCreator" required placeholder="Ad Soyad veya Grup Adı" />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="subGrade">Sınıf Düzeyi *</label>
+                <select class="form-control" id="subGrade" required>
+                  <option value="5">5. Sınıf</option>
+                  <option value="6">6. Sınıf</option>
+                  <option value="7">7. Sınıf</option>
+                  <option value="8" selected>8. Sınıf</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="subTerm">Akademik Dönem *</label>
+                <select class="form-control" id="subTerm" required>
+                  <option value="2026-2027 Güz" selected>2026-2027 Güz</option>
+                  <option value="2026-2027 Bahar">2026-2027 Bahar</option>
+                  <option value="2025-2026 Bahar">2025-2026 Bahar</option>
+                  <option value="2025-2026 Güz">2025-2026 Güz</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="subTopic">Konu / Ünite *</label>
+                <input class="form-control" id="subTopic" required list="topicSuggestions" placeholder="Örn: Kesirler, Denklemler, Geometri" />
+                <datalist id="topicSuggestions">
+                  <option value="Kesirler"></option>
+                  <option value="Ondalık Gösterim"></option>
+                  <option value="Yüzdeler"></option>
+                  <option value="Oran ve Orantı"></option>
+                  <option value="Cebirsel İfadeler"></option>
+                  <option value="Denklemler"></option>
+                  <option value="Olasılık"></option>
+                  <option value="Veri Analizi"></option>
+                  <option value="Koordinat Sistemi"></option>
+                  <option value="Geometri ve Açılar"></option>
+                  <option value="Üslü İfadeler"></option>
+                  <option value="Kareköklü İfadeler"></option>
+                </datalist>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="subOutcome">MEB Kazanım Kodu</label>
+                <input class="form-control" id="subOutcome" placeholder="Örn: M.6.1.4.1" />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="subStage">Ders Aşaması</label>
+                <select class="form-control" id="subStage">
+                  <option value="Konu Pekiştirme" selected>Konu Pekiştirme</option>
+                  <option value="Giriş / Dikkat Çekme">Giriş / Dikkat Çekme</option>
+                  <option value="Ölçme ve Değerlendirme">Ölçme ve Değerlendirme</option>
+                  <option value="Kavram Keşfi">Kavram Keşfi</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="subPlayMode">Uygulama Biçimi</label>
+                <select class="form-control" id="subPlayMode">
+                  <option value="Bireysel / 2 Kişilik Düello">Bireysel / 2 Kişilik Düello</option>
+                  <option value="Bireysel Çalışma" selected>Bireysel Çalışma</option>
+                  <option value="Tüm Sınıf (Akıllı Tahta)">Tüm Sınıf (Akıllı Tahta)</option>
+                  <option value="Grup Yarışması">Grup Yarışması</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="subDuration">Önerilen Ders Süresi</label>
+                <input class="form-control" id="subDuration" value="10-15 dk" placeholder="Örn: 10-15 dk" />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="subFallbackTheme">Varsayılan Kapak Teması</label>
+                <select class="form-control" id="subFallbackTheme">
+                  <option value="generic">Akademik Geometri Izgarası</option>
+                  <option value="kesirler">Kesir Terazisi</option>
+                  <option value="olasilik">Olasılık Çarkı</option>
+                  <option value="denklemler">Cebir ve Denklem Yörüngesi</option>
+                  <option value="koordinat">Koordinat Radarı</option>
+                  <option value="acilar">Üçgen ve Açı Mimarisi</option>
+                </select>
+              </div>
+
+              <div class="form-group full">
+                <label class="form-label" for="subDesc">Kısa Açıklama *</label>
+                <textarea class="form-control" id="subDesc" required placeholder="Oyunun mekaniklerini ve öğrencinin hangi matematik becerisini geliştirdiğini 1-2 cümle ile özetleyin."></textarea>
+              </div>
+
+              <div class="form-group full">
+                <label class="form-label" for="subMisconception">Hedeflenen Kavram Yanılgısı (Öğretmen Kılavuzu)</label>
+                <input class="form-control" id="subMisconception" placeholder="Örn: Paydası büyük olan kesri değerce büyük sanma..." />
+              </div>
+
+              <div class="form-group full">
+                <label class="form-label" for="subTeacherNote">Öğretmen Uygulama Notu</label>
+                <textarea class="form-control" id="subTeacherNote" style="min-height: 74px;" placeholder="Örn: İlk turu akıllı tahtada sınıfça çözüp ardından öğrencileri ikili yarışmaya geçirebilirsiniz."></textarea>
+              </div>
+
+              <div class="form-group full">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="subHasBuiltInScoring" />
+                  <span><strong>Bu oyunun kendi yerleşik puan / süre / düello sistemi var</strong> (Akıllı tahta skorbordu açılırken bilgi notu gösterilir)</span>
+                </label>
+              </div>
+
+              <div class="form-group full">
+                <label class="form-label" for="subCoverUrl">Kapak Görseli Bağlantısı veya Yükleme (Opsiyonel)</label>
+                <input class="form-control" id="subCoverUrl" placeholder="./oyunlar/oyun-adi/kapak.png veya https://..." />
+                <div class="file-drop" style="margin-top: 6px;">
+                  <span class="file-drop-info" id="coverFileLabel">Görsel seçilmezse yukarıdaki özel SVG kapak kullanılır.</span>
+                  <label class="btn btn-secondary btn-sm" for="subCoverFile">Görsel Seç</label>
+                  <input type="file" id="subCoverFile" accept="image/*" class="hidden" />
+                </div>
+              </div>
+
+              <div class="form-group full">
+                <label class="form-label">Oyun Paketi / Bağlantı Türü *</label>
+                <div class="mode-switch">
+                  <button type="button" class="mode-btn active" data-source-mode="package">ZIP Paketi (.zip) veya .html Dosyası</button>
+                  <button type="button" class="mode-btn" data-source-mode="url">URL / Klasör Yolu</button>
+                </div>
+              </div>
+
+              <div class="form-group full" id="subSourcePackageGroup">
+                <label class="form-label">Oyun ZIP Arşivi (.zip) veya Tek Dosya (.html) Seçin *</label>
+                <div class="file-drop">
+                  <span class="file-drop-info" id="packageFileLabel">Henüz .zip veya .html dosyası seçilmedi</span>
+                  <label class="btn btn-secondary btn-sm" for="subPackageFile">.zip / .html Seç</label>
+                  <input type="file" id="subPackageFile" accept=".zip,.html,.htm,application/zip,application/x-zip-compressed" class="hidden" />
+                </div>
+                <div class="zip-manifest hidden" id="zipManifestPreview"></div>
+                <span class="form-hint">İçinde <code>index.html</code>, <code>style.css</code>, <code>.js</code> ve <code>.png/.mp3</code> dosyaları bulunan <code>oyun.zip</code> arşivini doğrudan yükleyebilirsiniz.</span>
+              </div>
+
+              <div class="form-group full hidden" id="subSourceUrlGroup">
+                <label class="form-label" for="subGameUrl">Oyun Yolu veya Adresi *</label>
+                <input class="form-control" id="subGameUrl" placeholder="./oyunlar/oyun-adi/index.html veya https://..." />
+                <span class="form-hint">GitHub Pages yapısında <code>./oyunlar/klasor-adi/index.html</code> biçiminde göreli yol verebilirsiniz.</span>
+              </div>
+
+              <div class="form-group full" style="flex-direction: row; flex-wrap: wrap; gap: 10px; margin-top: 6px;">
+                <button type="submit" class="btn btn-primary">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                  </svg>
+                  <span>Hoca Onayına Gönder</span>
+                </button>
+                <button type="button" class="btn btn-secondary" id="previewDraftBtn">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                  </svg>
+                  <span>Göndermeden Önce Test Et</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="resetFormBtn">Formu Temizle</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <aside class="preview-sticky">
+          <div class="panel-card">
+            <div class="panel-header" style="margin-bottom: 14px; padding-bottom: 10px;">
+              <h2 style="font-size: 1.05rem;">Canlı Vitrin Kartı Ön İzlemesi</h2>
+              <p style="font-size: 0.84rem;">Oyununuz onaylandığında bölüm arşivinde şöyle görünecektir:</p>
+            </div>
+            <div id="livePreviewCard"></div>
+          </div>
+
+          <div class="info-box">
+            <strong>Sürdürülebilir Bölüm Arşivi:</strong> Eklediğiniz akademik dönem, kazanım kodu ve kavram yanılgısı bilgileri sonraki dönemlerdeki öğretmen adaylarının ve sınıf öğretmenlerinin materyali doğru ders aşamasında kullanmasını sağlar.
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- SEKME 3: HOCA ONAY PANELİ -->
+    <section id="view-admin" class="hidden">
+      <div class="panel-card auth-card" id="adminLoginCard">
+        <div class="auth-icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </div>
+        <h2 style="margin: 0 0 6px; font-size: 1.3rem;">Hoca Onay Paneli</h2>
+        <p style="margin: 0 0 20px; color: var(--text-muted); font-size: 0.9rem;">
+          Onay bekleyen öğrenci oyunlarını incelemek, arşiv kataloğunu dışa aktarmak ve yayın durumlarını yönetmek için yönetici şifresini girin.
+        </p>
+        <form id="adminLoginForm" style="display: flex; flex-direction: column; gap: 12px;">
+          <input type="password" id="adminPasswordInput" class="form-control" placeholder="Yönetici şifresi" autocomplete="current-password" required />
+          <button type="submit" class="btn btn-primary" style="width: 100%;">Panele Giriş Yap</button>
+          <span class="form-hint">Demo şifresi: <strong>1234</strong></span>
+        </form>
+      </div>
+
+      <div id="adminDashboard" class="hidden">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Akademik Denetim ve Arşiv Yönetimi</h2>
+            <span class="result-meta">Onaylanan oyunları JSON olarak dışa aktarabilir veya yerel arşivleri inceleyebilirsiniz.</span>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="btn btn-primary btn-sm" id="exportCatalogBtn" title="Onaylı ve kayıtlı oyun kataloğunu JSON olarak indir">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Kataloğu Dışa Aktar (.json)</span>
+            </button>
+            <label class="btn btn-secondary btn-sm" for="adminQuickZipInput" title="Hoca incelemesi için bilgisayardan doğrudan ZIP veya HTML ön izle">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span>Hızlı ZIP Ön İzle</span>
+            </label>
+            <input type="file" id="adminQuickZipInput" accept=".zip,.html,.htm,application/zip,application/x-zip-compressed" class="hidden" />
+            <button class="btn btn-outline btn-sm" id="resetDemoDataBtn">Arşivi Temizle</button>
+            <button class="btn btn-outline btn-sm" id="adminLogoutBtn">Oturumu Kapat</button>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="adminStatsGrid"></div>
+
+        <div class="admin-toolbar">
+          <div class="grade-pills" id="adminStatusFilters"></div>
+        </div>
+
+        <div class="admin-list" id="adminGamesList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ALT BİLGİ (FOOTER) -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>MatOyun Akademi</strong> — İlköğretim Matematik Öğretmenliği Sürdürülebilir Ders Materyali Arşivi
+      </div>
+    </div>
+  </footer>
+
+  <!-- GÖMÜLÜ OYUN OYNATICI MODALI -->
+  <div class="player-overlay hidden" id="playerModal" role="dialog" aria-modal="true" aria-labelledby="playerAddressText">
+    <div class="player-shell" id="playerShell">
+      <div class="player-bar">
+        <button class="btn btn-secondary btn-sm" id="playerBackBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span>Geri Dön</span>
+        </button>
+
+        <div class="address-bar" title="Aktif oyun kaynağı">
+          <svg class="lock-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span class="address-text" id="playerAddressText">matoyun.com.tr</span>
+        </div>
+
+        <div class="player-controls">
+          <button class="btn btn-outline btn-sm" id="playerGuideBtn" title="Öğretmen Kılavuzu ve Kazanım Kartını aç">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            </svg>
+            <span>Kılavuz</span>
+          </button>
+
+          <button class="btn btn-outline btn-sm" id="playerToolsToggleBtn" title="İsteğe bağlı Takım Skorbordu ve Geri Sayım Sayacını aç / kapat">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="13" r="8"></circle>
+              <path d="M12 9v4l2 2"></path>
+              <path d="M9 2h6"></path>
+            </svg>
+            <span>Sınıf Araçları</span>
+          </button>
+
+          <button class="btn btn-outline btn-sm" id="playerRestartBtn" title="Oyunu yeniden başlat">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            <span>Yeniden Başlat</span>
+          </button>
+
+          <button class="btn btn-primary btn-sm" id="playerFullscreenBtn" title="Tam ekran aç / kapat">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <polyline points="9 21 3 21 3 15"></polyline>
+              <line x1="21" y1="3" x2="14" y2="10"></line>
+              <line x1="3" y1="21" x2="10" y2="14"></line>
+            </svg>
+            <span id="fullscreenBtnLabel">Tam Ekran</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- İsteğe Bağlı Akıllı Tahta Sınıf Araçları -->
+      <div class="classroom-tools-drawer hidden" id="classroomToolsDrawer">
+        <div class="tools-notice hidden" id="builtInScoringNotice">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+          <span>Bu oyunun kendi yerleşik puan/düello sistemi bulunmaktadır; bu şerit yalnızca ekstra sınıf içi grup takibi için isteğe bağlıdır.</span>
+        </div>
+
+        <div class="tools-grid">
+          <div class="team-box team-a">
+            <input type="text" class="team-name-input" id="teamAName" value="A Takımı" aria-label="Birinci takım adı" />
+            <div class="score-controls">
+              <button type="button" class="score-btn" data-score-team="A" data-delta="-1" title="1 puan düş">-1</button>
+              <span class="score-value" id="teamAScore">0</span>
+              <button type="button" class="score-btn plus" data-score-team="A" data-delta="1" title="1 puan ekle">+1</button>
+              <button type="button" class="score-btn plus" data-score-team="A" data-delta="5" title="5 puan ekle">+5</button>
+            </div>
+          </div>
+
+          <div class="timer-box">
+            <div class="timer-display" id="timerDisplay">02:00</div>
+            <div class="timer-actions">
+              <button type="button" class="timer-preset" data-timer-preset="60">1 dk</button>
+              <button type="button" class="timer-preset active" data-timer-preset="120">2 dk</button>
+              <button type="button" class="timer-preset" data-timer-preset="180">3 dk</button>
+              <button type="button" class="btn btn-primary btn-xs" id="timerStartPauseBtn">Başlat</button>
+              <button type="button" class="btn btn-outline btn-xs" id="timerResetBtn">Sıfırla</button>
+            </div>
+          </div>
+
+          <div class="team-box team-b">
+            <input type="text" class="team-name-input" id="teamBName" value="B Takımı" aria-label="İkinci takım adı" />
+            <div class="score-controls">
+              <button type="button" class="score-btn" data-score-team="B" data-delta="-1" title="1 puan düş">-1</button>
+              <span class="score-value" id="teamBScore">0</span>
+              <button type="button" class="score-btn plus" data-score-team="B" data-delta="1" title="1 puan ekle">+1</button>
+              <button type="button" class="score-btn plus" data-score-team="B" data-delta="5" title="5 puan ekle">+5</button>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-outline btn-xs" id="resetScoresBtn" title="Takım puanlarını sıfırla">Puanları Sıfırla</button>
+        </div>
+      </div>
+
+      <div class="player-stage">
+        <iframe
+          id="gameIframe"
+          class="player-iframe"
+          title="Matematik Oyunu Oynatıcısı"
+          allow="fullscreen; autoplay"
+          allowfullscreen
+        ></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- ÖĞRETMEN KILAVUZU VE KAZANIM KARTI MODALI -->
+  <div class="guide-overlay hidden" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="guide-dialog">
+      <div class="guide-head">
+        <div>
+          <span class="guide-kicker">Öğretmen Kılavuzu ve Pedagojik Künye</span>
+          <h2 class="guide-title" id="guideTitle">Oyun Başlığı</h2>
+          <p class="guide-sub" id="guideSubtitle">Geliştirici ve Dönem Bilgisi</p>
+        </div>
+        <button class="icon-btn" id="guideCloseBtn" aria-label="Kılavuzu kapat">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="guide-badges" id="guideBadges"></div>
+      <div class="guide-body" id="guideBody"></div>
+
+      <div class="guide-foot">
+        <button type="button" class="btn btn-outline btn-sm" id="guideDismissBtn">Kapat</button>
+        <button type="button" class="btn btn-primary btn-sm" id="guidePlayBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+          <span>Oyunu Başlat</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BİLDİRİM ALANI -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script src="./portal-data.js"></script>
+  <script src="./portal-app.js"></script>
+</body>
+</html>
