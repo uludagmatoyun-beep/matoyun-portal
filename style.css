@@ -1397,3 +1397,130 @@ textarea.form-control { min-height: 88px; resize: vertical; }
   width: 22px;
   background: #38bdf8;
 }
+
+/* ==========================================================================
+   MOBİL UYUMLULUK (TELEFON VE DAR EKRANLAR)
+   ========================================================================== */
+@media (max-width: 768px) {
+  .container {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  /* Üst menü alt alta ve taşmadan dizilsin */
+  .header-inner {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .main-nav {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+    justify-content: flex-start;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .nav-tab {
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-size: 0.85rem;
+    padding: 8px 12px;
+  }
+
+  .header-actions {
+    margin-left: auto;
+  }
+
+  #userEmailLabel {
+    display: none;
+  }
+
+  /* Öne çıkanlar kartı tek sütun olsun */
+  .hero-card {
+    grid-template-columns: 1fr !important;
+  }
+
+  .hero-title {
+    font-size: 1.35rem;
+  }
+
+  /* Filtre ve arama alanı alt alta insin */
+  .filter-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .grade-pills,
+  .topic-row {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .filter-pill,
+  .topic-chip {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Oyun kartları tek sütun olsun */
+  .games-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Oyun gönderme formu ve ön izleme alt alta insin */
+  .split-layout,
+  .form-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .preview-sticky {
+    position: static !important;
+  }
+
+  /* Hoca onay paneli satırları tek sütun olsun */
+  .admin-row {
+    grid-template-columns: 1fr !important;
+  }
+
+  .admin-actions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  /* Gömülü oyun oynatıcı üst çubuğu sadeleşsin */
+  .player-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .address-bar {
+    display: none;
+  }
+
+  .player-controls {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .player-controls .btn span {
+    font-size: 0.78rem;
+  }
+
+  /* Sınıf araçları (Skorbord ve sayaç) alt alta insin */
+  .tools-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
