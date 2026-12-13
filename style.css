@@ -1328,29 +1328,7 @@ textarea.form-control { min-height: 88px; resize: vertical; }
 }
 
 /* ==========================================================================
-   12. RESPONSIVE
-   ========================================================================== */
-@media (max-width: 1024px) {
-  .hero-card { grid-template-columns: 1fr; padding: 22px; }
-  .split-layout { grid-template-columns: 1fr; }
-  .preview-sticky { position: static; }
-  .stats-grid { grid-template-columns: repeat(2, 1fr); }
-  .admin-row { grid-template-columns: 1fr; }
-  .admin-actions { justify-content: flex-start; }
-}
-
-@media (max-width: 680px) {
-  .header-inner { flex-direction: column; align-items: stretch; }
-  .main-nav { width: 100%; justify-content: space-between; }
-  .nav-tab { flex: 1; justify-content: center; padding: 8px 8px; font-size: 0.82rem; }
-  .header-actions { justify-content: flex-end; }
-  .form-grid, .guide-meta-grid { grid-template-columns: 1fr; }
-  .player-overlay { padding: 0; }
-  .player-shell { height: 100vh; border-radius: 0; }
-}
-
-/* ==========================================================================
-   13. ÖNE ÇIKANLAR DÖNGÜ KONTROLLERİ (CAROUSEL)
+12. ÖNE ÇIKANLAR DÖNGÜ KONTROLLERİ (CAROUSEL)
    ========================================================================== */
 .hero-carousel-nav {
   display: flex;
@@ -1399,67 +1377,136 @@ textarea.form-control { min-height: 88px; resize: vertical; }
 }
 
 /* ==========================================================================
-   MOBİL UYUMLULUK (TELEFON VE DAR EKRANLAR)
+13. RESPONSIVE (TABLET VE MOBİL UYUMLULUK)
    ========================================================================== */
+html, body {
+  overflow-x: clip;
+}
+
+@media (max-width: 1024px) {
+  .hero-card { grid-template-columns: 1fr; padding: 22px; }
+  .split-layout { grid-template-columns: 1fr; }
+  .preview-sticky { position: static; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .admin-row { grid-template-columns: 1fr; }
+  .admin-actions { justify-content: flex-start; }
+}
+
 @media (max-width: 768px) {
   .container {
-    padding-left: 14px;
-    padding-right: 14px;
+    padding: 0 14px;
   }
 
-  /* Üst menü alt alta ve taşmadan dizilsin */
+  .main-content {
+    padding: 18px 0 40px;
+  }
+
+  /* Üst menü: 1. satır Logo + Giriş/Tema, 2. satır tam genişlik sekmeler */
   .header-inner {
+    flex-direction: row;
     flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
     gap: 10px;
-    padding-top: 10px;
-    padding-bottom: 10px;
+    min-height: auto;
+    padding: 10px 0;
+  }
+
+  .brand-mark {
+    width: 36px;
+    height: 36px;
+  }
+
+  .brand-title {
+    font-size: 0.98rem;
   }
 
   .brand-sub {
     display: none;
   }
 
-  .main-nav {
-    order: 3;
-    width: 100%;
-    overflow-x: auto;
-    justify-content: flex-start;
-    padding-bottom: 4px;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .nav-tab {
-    white-space: nowrap;
-    flex-shrink: 0;
-    font-size: 0.85rem;
-    padding: 8px 12px;
-  }
-
   .header-actions {
     margin-left: auto;
+    gap: 6px;
+  }
+
+  .header-actions .btn {
+    padding: 7px 11px;
+    font-size: 0.82rem;
+    min-height: 36px;
+  }
+
+  .icon-btn {
+    width: 36px;
+    height: 36px;
   }
 
   #userEmailLabel {
     display: none;
   }
 
-  /* Öne çıkanlar kartı tek sütun olsun */
+  .main-nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .nav-tab {
+    flex: 1;
+    justify-content: center;
+    white-space: nowrap;
+    padding: 8px 10px;
+    font-size: 0.84rem;
+  }
+
+  /* Öne çıkanlar */
   .hero-card {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: 1fr;
+    padding: 18px;
+    gap: 18px;
   }
 
   .hero-title {
     font-size: 1.35rem;
   }
 
-  /* Filtre ve arama alanı alt alta insin */
+  /* Filtre paneli ve arama kutusu (Taşma ve yükseklik düzeltmesi) */
+  .filter-panel {
+    padding: 14px;
+    gap: 12px;
+    width: 100%;
+    max-width: 100%;
+  }
+
   .filter-top {
     flex-direction: column;
     align-items: stretch;
+    gap: 10px;
+  }
+
+  .search-box {
+    flex: none;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .archive-select-wrap {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .archive-select {
+    width: 100%;
+    min-width: 0;
   }
 
   .grade-pills,
   .topic-row {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     overflow-x: auto;
     flex-wrap: nowrap;
     padding-bottom: 4px;
@@ -1467,29 +1514,39 @@ textarea.form-control { min-height: 88px; resize: vertical; }
   }
 
   .filter-pill,
-  .topic-chip {
+  .topic-chip,
+  .topic-label {
     white-space: nowrap;
     flex-shrink: 0;
   }
 
-  /* Oyun kartları tek sütun olsun */
+  /* Kartlar ve Formlar */
   .games-grid {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: 1fr;
+    gap: 14px;
   }
 
-  /* Oyun gönderme formu ve ön izleme alt alta insin */
+  .panel-card {
+    padding: 16px;
+  }
+
   .split-layout,
-  .form-grid {
-    grid-template-columns: 1fr !important;
+  .form-grid,
+  .guide-meta-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .file-drop {
+    flex-wrap: wrap;
   }
 
   .preview-sticky {
-    position: static !important;
+    position: static;
   }
 
-  /* Hoca onay paneli satırları tek sütun olsun */
+  /* Hoca Onay Paneli */
   .admin-row {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: 1fr;
   }
 
   .admin-actions {
@@ -1497,7 +1554,18 @@ textarea.form-control { min-height: 88px; resize: vertical; }
     flex-wrap: wrap;
   }
 
-  /* Gömülü oyun oynatıcı üst çubuğu sadeleşsin */
+  /* Gömülü Oyun Oynatıcı */
+  .player-overlay {
+    padding: 0;
+  }
+
+  .player-shell {
+    height: 100vh;
+    height: 100dvh;
+    border-radius: 0;
+    border: none;
+  }
+
   .player-bar {
     flex-wrap: wrap;
     gap: 6px;
@@ -1511,16 +1579,30 @@ textarea.form-control { min-height: 88px; resize: vertical; }
   .player-controls {
     width: 100%;
     justify-content: space-between;
-    flex-wrap: wrap;
     gap: 6px;
   }
 
-  .player-controls .btn span {
+  .player-controls .btn {
+    padding: 6px 10px;
     font-size: 0.78rem;
+    min-height: 34px;
   }
 
-  /* Sınıf araçları (Skorbord ve sayaç) alt alta insin */
+  /* Sınıf Araçları */
   .tools-grid {
-    grid-template-columns: 1fr !important;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .team-box,
+  .timer-box {
+    justify-content: space-between;
+  }
+
+  .toast-stack {
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
+    max-width: none;
   }
 }
