@@ -488,7 +488,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     ÖĞRETMEN KILAVUZU VE SINIF ARAÇLARI
+     ÖĞRETMEN KILAVUZU, PAYLAŞIM, YÜKLEME REHBERİ VE SINIF ARAÇLARI
      ------------------------------------------------------------------------ */
   function openGuideById(id) {
     const game = state.games.find(g => g.id === id);
@@ -558,7 +558,29 @@
   function closeShareModal() {
     document.getElementById('shareModal').classList.add('hidden');
   }
-   
+
+  function validateExternalGameUrl(url) {
+    const val = String(url || '').trim();
+    if (!val) return null;
+    if (/^https?:\/\/(www\.)?github\.com\//i.test(val)) {
+      return 'Bu bir GitHub depo (kod) linki! Ayarlar → Pages kısmındaki "...github.io" canlı site linkini yapıştırın.';
+    }
+    if (/\.itch\.io\//i.test(val) && !/itch\.io\/embed-upload\//i.test(val)) {
+      return 'itch.io normal oyun sayfasını engeller! Dashboard → Distribute → Embed game içindeki "embed-upload" linkini yapıştırın.';
+    }
+    return null;
+  }
+
+  function openUploadGuideModal() {
+    document.getElementById('uploadGuideIframe').src = './rehber-animasyon.html';
+    document.getElementById('uploadGuideModal').classList.remove('hidden');
+  }
+
+  function closeUploadGuideModal() {
+    document.getElementById('uploadGuideModal').classList.add('hidden');
+    document.getElementById('uploadGuideIframe').src = 'about:blank';
+  }
+
   function formatTime(sec) {
     const safe = Math.max(0, Math.floor(sec));
     return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`;
@@ -1003,7 +1025,7 @@
     if (isRealGame) {
       history.replaceState(null, '', `?oyun=${encodeURIComponent(game.id)}`);
     }
-     
+
     modal.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
 
@@ -1027,7 +1049,7 @@
     state.activePlayerGame = null;
     if (window.location.search.includes('oyun=')) {
       history.replaceState(null, '', window.location.pathname);
-    } 
+    }
   }
 
   async function restartActiveGame() {
@@ -1211,9 +1233,17 @@
 
     document.getElementById('previewDraftBtn').addEventListener('click', () => {
       const draft = getDraftGameFromForm();
-      if (state.submitSourceMode === 'url' && !document.getElementById('subGameUrl').value.trim()) {
-        showToast('Ön izlemek için önce geçerli bir oyun yolu veya URL girin.');
-        return;
+      if (state.submitSourceMode === 'url') {
+        const urlVal = document.getElementById('subGameUrl').value.trim();
+        if (!urlVal) {
+          showToast('Ön izlemek için önce geçerli bir oyun yolu veya URL girin.');
+          return;
+        }
+        const urlErr = validateExternalGameUrl(urlVal);
+        if (urlErr) {
+          showToast(urlErr);
+          return;
+        }
       }
       if (state.submitSourceMode === 'package' && !state.draftPackageKind) {
         showToast('Ön izlemek için önce bir .zip veya .html dosyası seçin.');
@@ -1227,9 +1257,16 @@
     document.getElementById('submitGameForm').addEventListener('submit', async e => {
       e.preventDefault();
       const urlVal = document.getElementById('subGameUrl').value.trim();
-      if (state.submitSourceMode === 'url' && !urlVal) {
-        showToast('Lütfen oyunun klasör yolunu veya web bağlantısını girin.');
-        return;
+      if (state.submitSourceMode === 'url') {
+        if (!urlVal) {
+          showToast('Lütfen oyunun klasör yolunu veya web bağlantısını girin.');
+          return;
+        }
+        const urlErr = validateExternalGameUrl(urlVal);
+        if (urlErr) {
+          showToast(urlErr);
+          return;
+        }
       }
       if (state.submitSourceMode === 'package' && !state.draftPackageKind) {
         showToast('Lütfen bir .zip paketi veya .html dosyası seçin.');
@@ -1397,10 +1434,22 @@
       }
       showToast('Oyun bağlantısı panoya kopyalandı.');
     });
-     
+
+    document.getElementById('openUploadGuideBtn').addEventListener('click', openUploadGuideModal);
+    document.getElementById('uploadGuideCloseBtn').addEventListener('click', closeUploadGuideModal);
+    document.getElementById('uploadGuideModal').addEventListener('click', e => {
+      if (e.target.id === 'uploadGuideModal') closeUploadGuideModal();
+    });
+
+    document.getElementById('subGameUrl').addEventListener('change', e => {
+      const warn = validateExternalGameUrl(e.target.value);
+      if (warn) showToast(warn);
+    });
+
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
-      if (!document.getElementById('shareModal').classList.contains('hidden')) closeShareModal();
+      if (!document.getElementById('uploadGuideModal').classList.contains('hidden')) closeUploadGuideModal();
+      else if (!document.getElementById('shareModal').classList.contains('hidden')) closeShareModal();
       else if (!document.getElementById('guideModal').classList.contains('hidden')) closeGuideModal();
       else if (!document.getElementById('playerModal').classList.contains('hidden') && !document.fullscreenElement) closeGamePlayer();
     });
