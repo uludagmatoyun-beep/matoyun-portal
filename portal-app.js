@@ -54,6 +54,7 @@
     draftPackageFileName: '',
     activePlayerGame: null,
     activeGuideGame: null,
+    handledInitialDeepLink: false,
     heroIndex: 0,
     heroTimerId: null,
     scoreA: 0,
@@ -393,6 +394,14 @@
                   <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
                 </svg>
               </button>
+              <button class="icon-btn icon-btn-sm" ${isPreview ? 'type="button" disabled' : `data-share-id="${escapeHtml(game.id)}"`} title="Link ve QR Kod" aria-label="Link ve QR Kod">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="7" height="7"></rect>
+                  <rect x="14" y="3" width="7" height="7"></rect>
+                  <rect x="3" y="14" width="7" height="7"></rect>
+                  <path d="M14 14h3v3h-3zM20 14v3h-3M14 20h6"></path>
+                </svg>
+              </button>
               <button class="btn btn-primary btn-sm" ${isPreview ? 'type="button" disabled' : `data-play-id="${escapeHtml(game.id)}"`}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
                 <span>Oyna</span>
@@ -473,6 +482,9 @@
     grid.querySelectorAll('[data-guide-id]').forEach(btn => {
       btn.addEventListener('click', () => openGuideById(btn.dataset.guideId));
     });
+    grid.querySelectorAll('[data-share-id]').forEach(btn => {
+      btn.addEventListener('click', () => openShareById(btn.dataset.shareId));
+    });
   }
 
   /* ------------------------------------------------------------------------
@@ -524,6 +536,29 @@
     state.activeGuideGame = null;
   }
 
+  function getGameShareUrl(game) {
+    return `${window.location.origin}${window.location.pathname}?oyun=${encodeURIComponent(game.id)}`;
+  }
+
+  function openShareById(id) {
+    const game = state.games.find(g => g.id === id);
+    if (game) openShareModal(game);
+  }
+
+  function openShareModal(game) {
+    const shareUrl = getGameShareUrl(game);
+    document.getElementById('shareTitle').textContent = game.title || 'Oyun Paylaş';
+    document.getElementById('shareSubtitle').textContent = `${game.grade}. Sınıf • ${game.topic || 'Matematik'}`;
+    document.getElementById('shareLinkInput').value = shareUrl;
+    document.getElementById('shareQrImg').src =
+      `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=10&data=${encodeURIComponent(shareUrl)}`;
+    document.getElementById('shareModal').classList.remove('hidden');
+  }
+
+  function closeShareModal() {
+    document.getElementById('shareModal').classList.add('hidden');
+  }
+   
   function formatTime(sec) {
     const safe = Math.max(0, Math.floor(sec));
     return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`;
@@ -962,6 +997,13 @@
     stopTimerInterval();
     updateTimerUI();
 
+    const isRealGame = Boolean(game && game.id && !String(game.id).startsWith('draft-') && !String(game.id).startsWith('admin-inspect-'));
+    const shareBtn = document.getElementById('playerShareBtn');
+    if (shareBtn) shareBtn.classList.toggle('hidden', !isRealGame);
+    if (isRealGame) {
+      history.replaceState(null, '', `?oyun=${encodeURIComponent(game.id)}`);
+    }
+     
     modal.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
 
@@ -983,6 +1025,9 @@
     iframe.removeAttribute('srcdoc');
     iframe.src = 'about:blank';
     state.activePlayerGame = null;
+    if (window.location.search.includes('oyun=')) {
+      history.replaceState(null, '', window.location.pathname);
+    } 
   }
 
   async function restartActiveGame() {
@@ -1334,9 +1379,29 @@
       if (game) openGamePlayer(game);
     });
 
+    document.getElementById('playerShareBtn').addEventListener('click', () => {
+      if (state.activePlayerGame) openShareModal(state.activePlayerGame);
+    });
+    document.getElementById('shareCloseBtn').addEventListener('click', closeShareModal);
+    document.getElementById('shareDismissBtn').addEventListener('click', closeShareModal);
+    document.getElementById('shareModal').addEventListener('click', e => {
+      if (e.target.id === 'shareModal') closeShareModal();
+    });
+    document.getElementById('shareCopyBtn').addEventListener('click', async () => {
+      const input = document.getElementById('shareLinkInput');
+      try {
+        await navigator.clipboard.writeText(input.value);
+      } catch (err) {
+        input.select();
+        document.execCommand('copy');
+      }
+      showToast('Oyun bağlantısı panoya kopyalandı.');
+    });
+     
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
-      if (!document.getElementById('guideModal').classList.contains('hidden')) closeGuideModal();
+      if (!document.getElementById('shareModal').classList.contains('hidden')) closeShareModal();
+      else if (!document.getElementById('guideModal').classList.contains('hidden')) closeGuideModal();
       else if (!document.getElementById('playerModal').classList.contains('hidden') && !document.fullscreenElement) closeGamePlayer();
     });
   }
@@ -1364,6 +1429,16 @@
       state.games = Object.values(val).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       state.loadingGames = false;
       refreshAllViews();
+
+      if (!state.handledInitialDeepLink) {
+        state.handledInitialDeepLink = true;
+        const targetId = new URLSearchParams(window.location.search).get('oyun');
+        if (targetId) {
+          const found = state.games.find(g => g.id === targetId && g.status === 'approved');
+          if (found) openGamePlayer(found);
+          else showToast('Bağlantıdaki oyun bulunamadı veya henüz yayında değil.');
+        }
+      }
     }, err => {
       state.loadingGames = false;
       refreshAllViews();
