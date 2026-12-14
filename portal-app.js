@@ -316,7 +316,7 @@
         return `<option value="${escapeHtml(t)}" ${state.selectedTerm === t ? 'selected' : ''}>${escapeHtml(t)} (${c})</option>`;
       }).join('');
 
-    const grades = ['all', '5', '6', '7', '8'];
+    const grades = ['all', '5', '6', '7', '8', '5-6', '7-8', '5-8'];
     const gradeContainer = document.getElementById('gradeFilterContainer');
     const termScoped = state.selectedTerm === 'all'
       ? approved
@@ -324,7 +324,7 @@
 
     gradeContainer.innerHTML = grades.map(gr => {
       const count = gr === 'all' ? termScoped.length : termScoped.filter(g => g.grade === gr).length;
-      const label = gr === 'all' ? 'Tümü' : `${gr}. Sınıf`;
+      const label = gr === 'all' ? 'Tümü' : (gr === '5-8' ? 'Tüm Sınıflar (5–8)' : `${gr}. Sınıf`);
       const active = state.selectedGrade === gr ? 'active' : '';
       return `
         <button class="filter-pill ${active}" data-grade="${gr}">
