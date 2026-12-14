@@ -433,6 +433,16 @@
             <span>Kılavuz</span>
           </button>
 
+          <button class="btn btn-outline btn-sm" id="playerShareBtn" title="Oyun linkini ve akıllı tahta QR kodunu göster">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7"></rect>
+              <rect x="14" y="3" width="7" height="7"></rect>
+              <rect x="3" y="14" width="7" height="7"></rect>
+              <path d="M14 14h3v3h-3zM20 14v3h-3M14 20h6"></path>
+            </svg>
+            <span>QR / Paylaş</span>
+          </button>
+          
           <button class="btn btn-outline btn-sm" id="playerToolsToggleBtn" title="İsteğe bağlı Takım Skorbordu ve Geri Sayım Sayacını aç / kapat">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="13" r="8"></circle>
@@ -553,6 +563,42 @@
     </div>
   </div>
 
+  <!-- PAYLAŞ VE QR KOD MODALI -->
+  <div class="guide-overlay hidden" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <div class="guide-dialog" style="max-width: 440px;">
+      <div class="guide-head">
+        <div>
+          <span class="guide-kicker">Doğrudan Erişim ve Akıllı Tahta QR</span>
+          <h2 class="guide-title" id="shareTitle">Oyun Paylaş</h2>
+          <p class="guide-sub" id="shareSubtitle">Öğrenciler kamerayla okutup doğrudan açabilir</p>
+        </div>
+        <button class="icon-btn" id="shareCloseBtn" aria-label="Pencereyi kapat">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="guide-body" style="align-items: center; text-align: center;">
+        <div style="background: #ffffff; padding: 14px; border-radius: 14px; border: 1px solid var(--border-color); display: inline-block;">
+          <img id="shareQrImg" src="" alt="Oyun QR Kodu" width="240" height="240" style="width: 240px; height: 240px; display: block;" />
+        </div>
+        <p style="margin: 0; font-size: 0.84rem; color: var(--text-muted);">
+          Telefon veya tablet kamerasıyla QR kodu okutarak doğrudan bu oyuna girebilirsiniz.
+        </p>
+        <div style="display: flex; gap: 8px; width: 100%;">
+          <input type="text" id="shareLinkInput" class="form-control" readonly style="font-family: var(--font-mono); font-size: 0.8rem;" />
+          <button type="button" class="btn btn-primary btn-sm" id="shareCopyBtn">Kopyala</button>
+        </div>
+      </div>
+
+      <div class="guide-foot">
+        <button type="button" class="btn btn-outline btn-sm" id="shareDismissBtn">Kapat</button>
+      </div>
+    </div>
+  </div>
+  
   <!-- BİLDİRİM ALANI -->
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
@@ -562,6 +608,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <script src="./portal-data.js"></script>
-  <script src="./portal-app.js?v=2"></script>
+  <script src="./portal-app.js?v=3"></script>
 </body>
 </html>
