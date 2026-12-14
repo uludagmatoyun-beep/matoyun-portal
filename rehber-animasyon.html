@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MatOyun Akademi — 4 Aşamalı Oyun Yükleme Rehberi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            bgdark: '#0b1120',
+            stagedark: '#0f172a',
+            matblue: '#2563eb',
+            matgreen: '#10b981',
+            matred: '#ef4444',
+            matsky: '#38bdf8',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b1120;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    /* 16:9 Video Sahnesi */
+    .stage-16-9 {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background:
+        radial-gradient(circle at 82% 18%, rgba(37, 99, 235, 0.18), transparent 45%),
+        radial-gradient(circle at 18% 82%, rgba(16, 185, 129, 0.12), transparent 45%),
+        #0f172a;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .scene-layer {
+      position: absolute;
+      inset: 0;
+      padding: 4.5% 4.5% 10.5% 4.5%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.25s ease;
+    }
+
+    /* İmleç: Sivri uç tam (0, 0) noktasında */
+    #simCursor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      z-index: 50;
+      pointer-events: none;
+      will-change: transform;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55));
+    }
+
+    /* Tıklama halkası: Tam (0, 0) merkezinde patlar */
+    .click-ripple {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 38px;
+      height: 38px;
+      transform: translate(-50%, -50%) scale(0.15);
+      border-radius: 999px;
+      border: 2.5px solid #38bdf8;
+      background: rgba(56, 189, 248, 0.25);
+      opacity: 0;
+      transition: transform 0.22s ease-out, opacity 0.22s ease-out;
+    }
+
+    .click-ripple.active {
+      transform: translate(-50%, -50%) scale(1.15);
+      opacity: 1;
+    }
+
+    /* Sürüklenen dosya kartı */
+    #draggedGhost {
+      position: absolute;
+      left: 0;
+      top: 0;
+      z-index: 45;
+      pointer-events: none;
+      transform: translate(-50%, -50%) rotate(-2deg);
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.5);
+      will-change: transform, opacity;
+    }
+
+    /* Zaman Çubuğu (Scrubber) */
+    .scrubber-track {
+      position: relative;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      cursor: pointer;
+      touch-action: none;
+      transition: height 0.15s ease;
+    }
+
+    .scrubber-track:hover {
+      height: 10px;
+    }
+
+    .scrubber-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2563eb, #38bdf8);
+      pointer-events: none;
+    }
+
+    .scrubber-thumb {
+      position: absolute;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 2.5px solid #38bdf8;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    .chapter-marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #0b1120;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen py-4 px-3 sm:px-6 flex flex-col items-center">
+
+  <div class="w-full max-w-5xl space-y-4">
+
+    <!-- ÜST BAŞLIK VE 4 BÖLÜM SEKMESİ -->
+    <header class="bg-stagedark/95 border border-slate-800 rounded-2xl p-4 shadow-xl space-y-3.5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-matblue text-white flex items-center justify-center shrink-0 shadow-lg shadow-blue-600/30">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="8" height="8" rx="2"></rect>
+              <rect x="13" y="3" width="8" height="8" rx="2"></rect>
+              <rect x="3" y="13" width="8" height="8" rx="2"></rect>
+              <path d="M17 13v8M13 17h8"></path>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-tight">
+              MatOyun Akademi — Oyun Yükleme Rehberi
+            </h1>
+            <p class="text-xs text-slate-400">
+              matoyun.com.tr için 4 bölümlü etkileşimli video anlatımı
+            </p>
+          </div>
+        </div>
+
+        <span id="headerActiveBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/15 border border-blue-500/30 text-xs font-bold text-matsky self-start sm:self-center">
+          <span class="w-2 h-2 rounded-full bg-matsky animate-pulse"></span>
+          <span id="headerActiveLabel">Bölüm 1 / 4</span>
+        </span>
+      </div>
+
+      <!-- 4 Tıklanabilir Bölüm Sekmesi -->
+      <nav class="grid grid-cols-2 lg:grid-cols-4 gap-2" aria-label="Video Bölümleri">
+        <button type="button" data-jump-chapter="0" class="chapter-tab flex items-center gap-2 px-3 py-2 rounded-xl border text-left text-xs font-semibold transition-all">
+          <span class="w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-bold shrink-0 bg-blue-500/20 text-matsky">1</span>
+          <span class="truncate">4 MB Altı (.zip / .html)</span>
+        </button>
+        <button type="button" data-jump-chapter="1" class="chapter-tab flex items-center gap-2 px-3 py-2 rounded-xl border text-left text-xs font-semibold transition-all">
+          <span class="w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-bold shrink-0 bg-amber-500/20 text-amber-300">2</span>
+          <span class="truncate">4 MB Üstü &amp; GitHub/Netlify</span>
+        </button>
+        <button type="button" data-jump-chapter="2" class="chapter-tab flex items-center gap-2 px-3 py-2 rounded-xl border text-left text-xs font-semibold transition-all">
+          <span class="w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-bold shrink-0 bg-rose-500/20 text-rose-300">3</span>
+          <span class="truncate">itch.io Embed Linki</span>
+        </button>
+        <button type="button" data-jump-chapter="3" class="chapter-tab flex items-center gap-2 px-3 py-2 rounded-xl border text-left text-xs font-semibold transition-all">
+          <span class="w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-bold shrink-0 bg-emerald-500/20 text-emerald-300">4</span>
+          <span class="truncate">Claude / React Çözümü</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- 16:9 VİDEO OYNATICI -->
+    <section class="bg-stagedark rounded-2xl overflow-hidden shadow-2xl border border-slate-800">
+
+      <!-- 16:9 Sahne -->
+      <div class="stage-16-9" id="videoStage">
+
+        <!-- Sahne Üst Bölüm Rozeti -->
+        <div class="absolute top-3 left-3 sm:top-4 sm:left-4 z-30">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/85 border border-slate-700/80 text-[10px] sm:text-xs font-bold text-matsky backdrop-blur">
+            <span class="w-2 h-2 rounded-full bg-matsky"></span>
+            <span id="stageChapterTitle">Bölüm 1 / 4 • 4 MB Altı Oyunlar (.zip / .html)</span>
+          </span>
+        </div>
+
+        <!-- ================================================================
+             BÖLÜM 1 (0s - 11s): 4 MB ALTI OYUNLAR
+             ================================================================ -->
+        <div id="scene1" class="scene-layer opacity-100">
+          <div class="w-full max-w-[90%] bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden text-slate-900">
+            <div class="bg-slate-100 border-b border-slate-200 px-3 py-1.5 flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              </div>
+              <div class="px-3 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] sm:text-[11px] font-mono text-slate-600 flex items-center gap-1.5">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                <span>matoyun.com.tr — Oyun Gönder</span>
+              </div>
+              <div class="w-8"></div>
+            </div>
+
+            <div class="p-3 sm:p-5 grid grid-cols-12 gap-3 sm:gap-4 items-center">
+              <!-- Sol: Dosya Kartı -->
+              <div class="col-span-4 bg-slate-50 border border-slate-200 rounded-xl p-2.5 sm:p-3 flex flex-col items-center justify-center text-center min-h-[120px] sm:min-h-[160px]">
+                <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Bilgisayarınız</span>
+                <div id="s1SourceFile" class="w-full bg-white border border-blue-200 rounded-lg p-2 shadow-sm flex flex-col items-center gap-1 transition-opacity">
+                  <svg class="w-7 h-7 sm:w-9 sm:h-9 text-matblue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <path d="M10 12h4M10 16h4"></path>
+                  </svg>
+                  <span class="text-[10px] sm:text-xs font-mono font-semibold text-slate-900 truncate max-w-full">kesir-oyunu.zip</span>
+                  <span class="text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">1.8 MB</span>
+                </div>
+              </div>
+
+              <!-- Sağ: Bırakma Alanı ve Butonlar -->
+              <div class="col-span-8 space-y-2.5 sm:space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] sm:text-xs font-bold text-slate-700">Oyun Paketi (Maks. 4 MB)</span>
+                  <span class="text-[9px] sm:text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-matblue border border-blue-200">ZIP / HTML Modu</span>
+                </div>
+
+                <div id="s1DropZone" class="border-2 border-dashed border-slate-300 rounded-xl p-3 sm:p-4 bg-slate-50 flex items-center justify-between gap-2 transition-all">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div id="s1DropIcon" class="w-8 h-8 rounded-lg bg-slate-200 text-slate-500 flex items-center justify-center shrink-0">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                      </svg>
+                    </div>
+                    <div class="min-w-0">
+                      <div id="s1DropTitle" class="text-[10px] sm:text-xs font-bold text-slate-700 truncate">Henüz .zip veya .html seçilmedi</div>
+                      <div id="s1DropSub" class="text-[9px] sm:text-[10px] text-slate-500 truncate">Dosyayı buraya sürükleyin veya seçin</div>
+                    </div>
+                  </div>
+                  <span id="s1CheckBadge" class="hidden shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-100 text-emerald-700 text-[10px] font-bold">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    Hazır
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-2 pt-1">
+                  <div id="s1BtnSubmit" class="flex-1 py-2 px-3 rounded-lg bg-matblue text-white text-[10px] sm:text-xs font-bold text-center flex items-center justify-center gap-1.5 shadow-sm">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="22" y1="2" x2="11" y2="13"></line>
+                      <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                    <span>Hoca Onayına Gönder</span>
+                  </div>
+                  <div id="s1BtnTest" class="flex-1 py-2 px-3 rounded-lg bg-slate-100 border border-slate-300 text-slate-700 text-[10px] sm:text-xs font-bold text-center flex items-center justify-center gap-1.5">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                      <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                    </svg>
+                    <span>Göndermeden Önce Test Et</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sahne 1: Test Ön İzleme Kartı -->
+          <div id="s1TestModal" class="hidden absolute inset-0 bg-slate-950/70 backdrop-blur-[2px] flex items-center justify-center p-6 z-20">
+            <div class="w-full max-w-[60%] bg-slate-900 border border-matgreen/60 rounded-xl overflow-hidden shadow-2xl">
+              <div class="bg-slate-800 px-3 py-1.5 flex items-center justify-between text-[10px] sm:text-xs text-slate-200 font-semibold">
+                <span class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-matgreen"></span>
+                  Canlı Test — kesir-oyunu.zip
+                </span>
+                <span class="text-emerald-400 font-mono">Oyun sorunsuz çalışıyor</span>
+              </div>
+              <div class="p-4 sm:p-6 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900">
+                <div class="text-xs sm:text-base font-extrabold text-white">3/4 + 1/2 = ?</div>
+                <div class="flex gap-2">
+                  <span class="px-3 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[10px] sm:text-xs text-slate-300 font-mono">4/6</span>
+                  <span class="px-3 py-1 rounded-lg bg-matgreen text-white text-[10px] sm:text-xs font-mono font-bold">5/4</span>
+                  <span class="px-3 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[10px] sm:text-xs text-slate-300 font-mono">1/4</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sahne 1: Onay Bildirimi -->
+          <div id="s1SentToast" class="hidden absolute top-12 right-6 z-30 bg-matgreen text-white px-3.5 py-2 rounded-xl shadow-lg flex items-center gap-2 text-xs font-bold">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>Hoca onay kuyruğuna gönderildi!</span>
+          </div>
+        </div>
+
+        <!-- ================================================================
+             BÖLÜM 2 (11s - 23s): 4 MB ÜSTÜ & GITHUB PAGES / NETLIFY
+             ================================================================ -->
+        <div id="scene2" class="scene-layer opacity-0 pointer-events-none">
+
+          <!-- 2A: Netlify Drop / GitHub Pages Penceresi -->
+          <div id="s2PartA" class="w-full max-w-[90%] bg-slate-900 rounded-xl shadow-2xl border border-slate-700 overflow-hidden text-white">
+            <div class="bg-slate-800 px-3.5 py-2 flex items-center justify-between border-b border-slate-700">
+              <div class="flex items-center gap-2 text-xs font-bold text-matsky">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="2" y1="12" x2="22" y2="12"></line>
+                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                </svg>
+                <span>Netlify Drop / GitHub Pages</span>
+              </div>
+              <span class="text-[10px] font-mono text-slate-400">app.netlify.com/drop</span>
+            </div>
+
+            <div class="p-3.5 sm:p-4 space-y-3">
+              <div class="grid grid-cols-12 gap-3 items-stretch">
+                <!-- Sol: Bırakma Alanı -->
+                <div id="s2DropBox" class="col-span-7 border-2 border-dashed border-slate-600 rounded-xl p-3 bg-slate-800/50 flex flex-col justify-center text-center">
+                  <div class="text-[11px] sm:text-xs font-bold text-slate-200 mb-2">oyun-klasoru (18.4 MB) Sürükleyin</div>
+                  <div class="w-full h-2.5 bg-slate-700 rounded-full overflow-hidden">
+                    <div id="s2UploadBar" class="h-full bg-gradient-to-r from-matblue to-matsky rounded-full" style="width: 0%;"></div>
+                  </div>
+                  <div id="s2UploadText" class="text-[10px] font-mono text-slate-400 mt-1.5">Klasör bekleniyor...</div>
+                </div>
+
+                <!-- Sağ: Link Kuralı Bilgi Şeridi -->
+                <div class="col-span-5 bg-slate-950/70 border border-slate-700/80 rounded-xl p-2.5 flex flex-col justify-center gap-2 text-[10px] sm:text-[11px]">
+                  <div class="flex items-start gap-1.5 text-emerald-300 font-semibold">
+                    <svg class="w-3.5 h-3.5 shrink-0 mt-0.5 text-matgreen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span><code class="font-mono">*.netlify.app</code> ve <code class="font-mono">*.github.io</code> doğrudan çalışır</span>
+                  </div>
+                  <div class="flex items-start gap-1.5 text-rose-300 font-semibold">
+                    <svg class="w-3.5 h-3.5 shrink-0 mt-0.5 text-matred" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                    <span><code class="font-mono">github.com</code> depo linki çalışmaz!</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Oluşan Link Satırı -->
+              <div id="s2LinkRow" class="opacity-30 flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-xl p-2 transition-opacity">
+                <svg class="text-matgreen shrink-0 ml-1" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                </svg>
+                <span class="flex-1 text-[11px] sm:text-xs font-mono text-emerald-300 truncate">https://mat-oyunum.netlify.app</span>
+                <span id="s2CopyBtn" class="px-3 py-1 rounded-lg bg-matblue text-white text-[10px] sm:text-xs font-bold shrink-0">Kopyala</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2B: MatOyun URL Sekmesine Yapıştırma -->
+          <div id="s2PartB" class="hidden w-full max-w-[84%] bg-white rounded-xl shadow-2xl border border-slate-200 p-4 sm:p-5 text-slate-900 space-y-3">
+            <div class="flex items-center justify-between text-xs font-extrabold text-slate-700">
+              <span>matoyun.com.tr — Oyun Gönder</span>
+              <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Boyut Sınırı Yok</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 text-[10px] sm:text-xs font-bold text-center">
+              <div id="s2TabZip" class="py-1.5 rounded-lg bg-white text-matblue shadow-sm">ZIP / .html Dosyası</div>
+              <div id="s2TabUrl" class="py-1.5 rounded-lg text-slate-500">URL / Klasör Yolu</div>
+            </div>
+            <div class="space-y-1.5">
+              <label class="text-[10px] sm:text-xs font-bold text-slate-700 block">Oyun Yolu veya Adresi *</label>
+              <div id="s2UrlInput" class="w-full px-3 py-2 rounded-lg border-2 border-slate-200 bg-slate-50 font-mono text-[11px] sm:text-xs text-slate-900 min-h-[36px] flex items-center"></div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <div id="s2BtnTest" class="px-4 py-2 rounded-lg bg-matblue text-white text-[10px] sm:text-xs font-bold inline-flex items-center gap-1.5 shadow-sm">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                </svg>
+                <span>Göndermeden Önce Test Et</span>
+              </div>
+              <span id="s2UrlOk" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-700 text-[10px] sm:text-xs font-bold">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                Bağlantı doğrulandı — Sorunsuz açıldı!
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================================================================
+             BÖLÜM 3 (23s - 36s): ITCH.IO EMBED LİNKİ ALMA
+             ================================================================ -->
+        <div id="scene3" class="scene-layer opacity-0 pointer-events-none">
+
+          <!-- 3A: Normal itch.io Sayfası Hatası -->
+          <div id="s3PartA" class="w-full max-w-[82%] bg-slate-900 rounded-xl shadow-2xl border border-matred/60 overflow-hidden text-white">
+            <div class="bg-slate-800 px-3 py-1.5 flex items-center gap-2 border-b border-slate-700 text-[10px] sm:text-xs font-mono text-rose-300">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="15" y1="9" x2="9" y2="15"></line>
+                <line x1="9" y1="9" x2="15" y2="15"></line>
+              </svg>
+              <span>https://kullanici.itch.io/oyun</span>
+            </div>
+            <div class="p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-2 bg-slate-950/70">
+              <div class="w-11 h-11 rounded-full bg-rose-500/20 text-matred flex items-center justify-center">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+              </div>
+              <div class="text-xs sm:text-base font-extrabold text-white">Bağlanmayı reddetti!</div>
+              <div class="text-[10px] sm:text-xs text-rose-300 max-w-md">
+                Normal itch.io oyun sayfası güvenlik gereği iframe içinde açılmaz. Bunun yerine <strong>embed-upload</strong> linkini almalısınız.
+              </div>
+            </div>
+          </div>
+
+          <!-- 3B: itch.io Dashboard -> Distribute -> Embed game -->
+          <div id="s3PartB" class="hidden w-full max-w-[90%] bg-slate-900 rounded-xl shadow-2xl border border-slate-700 overflow-hidden text-white">
+            <div class="bg-slate-800 px-3.5 py-2 flex items-center justify-between border-b border-slate-700">
+              <div class="flex items-center gap-2 text-xs font-bold text-rose-400">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+                  <path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"></path>
+                </svg>
+                <span>itch.io Dashboard</span>
+              </div>
+              <div class="flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold">
+                <span class="px-2.5 py-1 rounded-md text-slate-400">Edit game</span>
+                <span id="s3TabDistribute" class="px-2.5 py-1 rounded-md bg-slate-700 text-slate-200 transition-colors">Distribute</span>
+                <span class="px-2.5 py-1 rounded-md text-slate-400">Analytics</span>
+              </div>
+            </div>
+
+            <div class="p-3.5 sm:p-4 grid grid-cols-12 gap-3 items-stretch">
+              <!-- Sol Menü -->
+              <div class="col-span-4 bg-slate-950/60 border border-slate-800 rounded-xl p-2 space-y-1.5 text-[10px] sm:text-xs font-semibold">
+                <div class="px-2.5 py-1.5 rounded-lg text-slate-400">Widget</div>
+                <div id="s3TabEmbed" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-200 transition-colors">Embed game</div>
+                <div class="px-2.5 py-1.5 rounded-lg text-slate-400">Download keys</div>
+              </div>
+
+              <!-- Sağ: Embed Kodu ve Kopyala -->
+              <div class="col-span-8 bg-slate-950/60 border border-slate-800 rounded-xl p-3 flex flex-col justify-between gap-2.5">
+                <div class="text-[10px] sm:text-xs font-bold text-slate-300">Gömme Kodu (Sadece src içindeki linki alın):</div>
+                <div id="s3EmbedCodeBox" class="opacity-35 bg-slate-900 border border-slate-700 rounded-lg p-2.5 font-mono text-[10px] sm:text-[11px] text-slate-400 break-all leading-relaxed transition-opacity">
+                  &lt;iframe src="<span id="s3EmbedHighlight" class="px-1 py-0.5 rounded transition-colors">https://itch.io/embed-upload/12345678</span>"&gt;&lt;/iframe&gt;
+                </div>
+                <div class="flex justify-end">
+                  <span id="s3CopyEmbedBtn" class="px-3 py-1.5 rounded-lg bg-matblue text-white text-[10px] sm:text-xs font-bold inline-flex items-center gap-1.5 shadow">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                    <span id="s3CopyEmbedLabel">Embed Linkini Kopyala</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3C: MatOyun URL Kutusunda Doğrulama -->
+          <div id="s3PartC" class="hidden w-full max-w-[82%] bg-white rounded-xl shadow-2xl border-2 border-matgreen p-4 sm:p-5 text-slate-900 space-y-3">
+            <div class="text-xs font-extrabold text-slate-700">matoyun.com.tr — URL / Klasör Yolu</div>
+            <div class="px-3 py-2 rounded-lg border-2 border-matgreen bg-emerald-50 font-mono text-[11px] sm:text-xs text-emerald-900 font-semibold">
+              https://itch.io/embed-upload/12345678
+            </div>
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-800 text-[10px] sm:text-xs font-bold">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>itch.io embed-upload doğrulandı — Sorunsuz açılır!</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================================================================
+             BÖLÜM 4 (36s - 48s): CLAUDE / REACT SİYAH EKRAN ÇÖZÜMÜ
+             ================================================================ -->
+        <div id="scene4" class="scene-layer opacity-0 pointer-events-none">
+
+          <!-- 4A: .tsx / Vite Siyah Ekran Uyarısı -->
+          <div id="s4PartA" class="w-full max-w-[84%] grid grid-cols-12 gap-3 items-stretch">
+            <div class="col-span-5 bg-slate-900 border border-matred/60 rounded-xl p-3 text-slate-200 space-y-2">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-rose-400">Hatalı ZIP İçeriği</div>
+              <div class="space-y-1 font-mono text-[10px] sm:text-[11px] text-rose-300">
+                <div class="flex items-center gap-1.5">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                  <span>App.tsx</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                  <span>vite.config.ts</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                  <span>package.json</span>
+                </div>
+              </div>
+            </div>
+            <div class="col-span-7 bg-black border border-slate-700 rounded-xl p-4 flex flex-col items-center justify-center text-center">
+              <div class="w-9 h-9 rounded-full bg-rose-500/20 text-matred flex items-center justify-center mb-2">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="15" y1="9" x2="9" y2="15"></line>
+                  <line x1="9" y1="9" x2="15" y2="15"></line>
+                </svg>
+              </div>
+              <div class="text-xs sm:text-sm font-bold text-white">Test Ekranı: Siyah Ekran</div>
+              <div class="text-[10px] text-slate-400 mt-1">React/Vite (.tsx) dosyaları tarayıcıda doğrudan çalışmaz.</div>
+            </div>
+          </div>
+
+          <!-- 4B: Yapay Zeka Sohbeti + index.html İndirme -->
+          <div id="s4PartB" class="hidden w-full max-w-[90%] grid grid-cols-12 gap-3 items-stretch">
+            <div class="col-span-7 bg-slate-900 border border-slate-700 rounded-xl p-3 flex flex-col justify-between">
+              <div class="text-[10px] font-bold text-matsky uppercase tracking-wider mb-2">Yapay Zeka Sohbeti (Claude / Arena)</div>
+              <div id="s4PromptBox" class="bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-[10px] sm:text-[11px] text-slate-100 leading-relaxed min-h-[82px]">
+                <span id="s4TypedPrompt"></span><span class="inline-block w-1.5 h-3.5 bg-matsky align-middle ml-0.5 animate-pulse"></span>
+              </div>
+              <div class="text-[9px] text-slate-400 mt-2">Komutu gönderdiğinizde proje tek dosyaya dönüştürülür.</div>
+            </div>
+
+            <div class="col-span-5 bg-white border border-slate-200 rounded-xl p-3 text-slate-900 flex flex-col items-center justify-center text-center gap-2">
+              <div id="s4OutputCard" class="opacity-25 flex flex-col items-center gap-1.5 transition-opacity">
+                <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <polyline points="9 15 11 17 15 13"></polyline>
+                  </svg>
+                </div>
+                <span class="text-xs font-mono font-bold">index.html</span>
+                <span class="text-[9px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">Saf HTML5 • 42 KB</span>
+                <div id="s4DownloadBtn" class="mt-1 px-3.5 py-1.5 rounded-lg bg-matblue text-white text-[10px] sm:text-xs font-bold inline-flex items-center gap-1.5 shadow">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <span>İndir</span>
+                </div>
+                <span id="s4DownloadedBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                  İndirme tamamlandı!
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sürüklenen Dosya Hayaleti -->
+        <div id="draggedGhost" class="hidden bg-white border-2 border-matsky rounded-lg px-2.5 py-1.5 flex items-center gap-2 text-slate-900">
+          <svg class="w-4 h-4 text-matblue shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+          </svg>
+          <span id="draggedGhostLabel" class="text-[10px] sm:text-xs font-mono font-bold">kesir-oyunu.zip</span>
+        </div>
+
+        <!-- Dinamik Fare İmleci (Ok ucu tam 0,0) -->
+        <div id="simCursor">
+          <div id="clickRipple" class="click-ripple"></div>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="#ffffff" stroke="#0f172a" stroke-width="1.8" stroke-linejoin="round" style="display:block;">
+            <path d="M0 0 L7.5 19.5 L10.8 12.6 L18.5 9.8 Z"></path>
+          </svg>
+        </div>
+
+        <!-- Alt Altyazı Şeridi -->
+        <div class="absolute bottom-2.5 sm:bottom-3.5 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-3xl">
+          <div class="bg-slate-950/90 backdrop-blur-md border border-slate-700/80 text-white text-center px-4 py-2 rounded-xl shadow-lg">
+            <p id="subtitleText" class="text-[11px] sm:text-sm font-medium leading-snug tracking-tight">
+              Rehber başlatılıyor...
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- VİDEO OYNATICI KONTROL ÇUBUĞU -->
+      <div class="bg-bgdark px-4 py-3 sm:px-5 sm:py-3.5 border-t border-slate-800 space-y-2.5">
+        <!-- 4 Segmentli Sürüklenebilir Zaman Çubuğu -->
+        <div id="scrubberTrack" class="scrubber-track" role="slider" aria-label="Video zaman çubuğu" aria-valuemin="0" aria-valuemax="48" aria-valuenow="0">
+          <div id="scrubberFill" class="scrubber-fill" style="width: 0%;"></div>
+          <!-- Bölüm İşaretçileri: 11/48=22.92%, 23/48=47.92%, 36/48=75.0% -->
+          <div class="chapter-marker" style="left: 22.92%;" title="Bölüm 2"></div>
+          <div class="chapter-marker" style="left: 47.92%;" title="Bölüm 3"></div>
+          <div class="chapter-marker" style="left: 75.00%;" title="Bölüm 4"></div>
+          <div id="scrubberThumb" class="scrubber-thumb" style="left: 0%;"></div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <button type="button" id="playPauseBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-matblue hover:bg-blue-500 text-white text-xs sm:text-sm font-bold transition-colors">
+              <svg id="iconPlay" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="6 4 20 12 6 20 6 4"></polygon>
+              </svg>
+              <svg id="iconPause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+              </svg>
+              <span id="playPauseLabel">Duraklat</span>
+            </button>
+
+            <button type="button" id="prevChapterBtn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors" title="Önceki Bölüm" aria-label="Önceki Bölüm">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="19 20 9 12 19 4 19 20"></polygon>
+                <line x1="5" y1="19" x2="5" y2="5"></line>
+              </svg>
+            </button>
+
+            <button type="button" id="nextChapterBtn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors" title="Sonraki Bölüm" aria-label="Sonraki Bölüm">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 4 15 12 5 20 5 4"></polygon>
+                <line x1="19" y1="5" x2="19" y2="19"></line>
+              </svg>
+            </button>
+
+            <button type="button" id="replayBtn" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors" title="Baştan Oynat">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="1 4 1 10 7 10"></polyline>
+                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+              </svg>
+              <span class="hidden sm:inline">Tekrarla</span>
+            </button>
+          </div>
+
+          <div class="text-xs font-mono text-slate-400">
+            <span id="timeCurrent" class="text-white font-semibold">00:00</span>
+            <span> / 00:48</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLAUDE / REACT DÖNÜŞTÜRME KOMUTU KOPYALAMA ÇUBUĞU -->
+    <section class="bg-stagedark border border-slate-800 rounded-2xl p-4 shadow-xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-2.5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-matgreen flex items-center justify-center shrink-0">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 18 22 12 16 6"></polyline>
+              <polyline points="8 6 2 12 8 18"></polyline>
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-sm font-extrabold text-white">Claude / React Dönüştürme Komutu</h2>
+            <p class="text-xs text-slate-400">Projeniz .tsx veya Vite içeriyorsa bu komutu kopyalayıp yapay zeka sohbetine yapıştırın:</p>
+          </div>
+        </div>
+
+        <button type="button" id="copyPromptBtn" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-matblue hover:bg-blue-500 text-white text-xs font-bold transition-colors shrink-0">
+          <svg id="copyIconDefault" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <svg id="copyIconDone" class="hidden text-emerald-300" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span id="copyPromptLabel">Claude / React Dönüştürme Komutunu Kopyala</span>
+        </button>
+      </div>
+
+      <div id="promptTextBox" class="bg-bgdark border border-slate-800 rounded-xl p-3 text-xs font-mono text-slate-300 leading-relaxed select-all">
+        Bu projeyi React, TypeScript veya Vite derlemesi gerektirmeyen; tüm HTML, CSS ve JavaScript kodları tek bir dosya içinde olan saf, bağımsız bir index.html dosyasına dönüştür.
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const TOTAL_DURATION = 48.0;
+      const CHAPTERS = [
+        { start: 0,  end: 11, short: 'Bölüm 1 / 4', title: 'Bölüm 1 / 4 • 4 MB Altı Oyunlar (.zip / .html)' },
+        { start: 11, end: 23, short: 'Bölüm 2 / 4', title: 'Bölüm 2 / 4 • 4 MB Üstü & GitHub Pages / Netlify' },
+        { start: 23, end: 36, short: 'Bölüm 3 / 4', title: 'Bölüm 3 / 4 • itch.io Oyunları (Embed Linki Alma)' },
+        { start: 36, end: 48, short: 'Bölüm 4 / 4', title: 'Bölüm 4 / 4 • Claude / React Siyah Ekran Çözümü' }
+      ];
+
+      const FULL_PROMPT = 'Bu projeyi React, TypeScript veya Vite derlemesi gerektirmeyen; tüm HTML, CSS ve JavaScript kodları tek bir dosya içinde olan saf, bağımsız bir index.html dosyasına dönüştür.';
+
+      let currentTime = 0;
+      let isPlaying = true;
+      let isScrubbing = false;
+      let lastTs = null;
+
+      const stage = document.getElementById('videoStage');
+      const els = {
+        headerActiveLabel: document.getElementById('headerActiveLabel'),
+        stageChapterTitle: document.getElementById('stageChapterTitle'),
+        subtitleText: document.getElementById('subtitleText'),
+        scrubberTrack: document.getElementById('scrubberTrack'),
+        scrubberFill: document.getElementById('scrubberFill'),
+        scrubberThumb: document.getElementById('scrubberThumb'),
+        timeCurrent: document.getElementById('timeCurrent'),
+        playPauseBtn: document.getElementById('playPauseBtn'),
+        playPauseLabel: document.getElementById('playPauseLabel'),
+        iconPlay: document.getElementById('iconPlay'),
+        iconPause: document.getElementById('iconPause'),
+        simCursor: document.getElementById('simCursor'),
+        clickRipple: document.getElementById('clickRipple'),
+        draggedGhost: document.getElementById('draggedGhost'),
+        draggedGhostLabel: document.getElementById('draggedGhostLabel'),
+
+        // Bölüm 1
+        scene1: document.getElementById('scene1'),
+        s1SourceFile: document.getElementById('s1SourceFile'),
+        s1DropZone: document.getElementById('s1DropZone'),
+        s1DropIcon: document.getElementById('s1DropIcon'),
+        s1DropTitle: document.getElementById('s1DropTitle'),
+        s1DropSub: document.getElementById('s1DropSub'),
+        s1CheckBadge: document.getElementById('s1CheckBadge'),
+        s1BtnTest: document.getElementById('s1BtnTest'),
+        s1BtnSubmit: document.getElementById('s1BtnSubmit'),
+        s1TestModal: document.getElementById('s1TestModal'),
+        s1SentToast: document.getElementById('s1SentToast'),
+
+        // Bölüm 2
+        scene2: document.getElementById('scene2'),
+        s2PartA: document.getElementById('s2PartA'),
+        s2PartB: document.getElementById('s2PartB'),
+        s2DropBox: document.getElementById('s2DropBox'),
+        s2UploadBar: document.getElementById('s2UploadBar'),
+        s2UploadText: document.getElementById('s2UploadText'),
+        s2LinkRow: document.getElementById('s2LinkRow'),
+        s2CopyBtn: document.getElementById('s2CopyBtn'),
+        s2TabZip: document.getElementById('s2TabZip'),
+        s2TabUrl: document.getElementById('s2TabUrl'),
+        s2UrlInput: document.getElementById('s2UrlInput'),
+        s2BtnTest: document.getElementById('s2BtnTest'),
+        s2UrlOk: document.getElementById('s2UrlOk'),
+
+        // Bölüm 3
+        scene3: document.getElementById('scene3'),
+        s3PartA: document.getElementById('s3PartA'),
+        s3PartB: document.getElementById('s3PartB'),
+        s3PartC: document.getElementById('s3PartC'),
+        s3TabDistribute: document.getElementById('s3TabDistribute'),
+        s3TabEmbed: document.getElementById('s3TabEmbed'),
+        s3EmbedCodeBox: document.getElementById('s3EmbedCodeBox'),
+        s3EmbedHighlight: document.getElementById('s3EmbedHighlight'),
+        s3CopyEmbedBtn: document.getElementById('s3CopyEmbedBtn'),
+        s3CopyEmbedLabel: document.getElementById('s3CopyEmbedLabel'),
+
+        // Bölüm 4
+        scene4: document.getElementById('scene4'),
+        s4PartA: document.getElementById('s4PartA'),
+        s4PartB: document.getElementById('s4PartB'),
+        s4PromptBox: document.getElementById('s4PromptBox'),
+        s4TypedPrompt: document.getElementById('s4TypedPrompt'),
+        s4OutputCard: document.getElementById('s4OutputCard'),
+        s4DownloadBtn: document.getElementById('s4DownloadBtn'),
+        s4DownloadedBadge: document.getElementById('s4DownloadedBadge'),
+      };
+
+      const chapterTabs = Array.from(document.querySelectorAll('[data-jump-chapter]'));
+
+      function lerp(a, b, p) {
+        const c = Math.max(0, Math.min(1, p));
+        return a + (b - a) * c;
+      }
+
+      function easeInOut(p) {
+        const c = Math.max(0, Math.min(1, p));
+        return c < 0.5 ? 2 * c * c : 1 - Math.pow(-2 * c + 2, 2) / 2;
+      }
+
+      function formatSec(sec) {
+        return `00:${String(Math.floor(sec)).padStart(2, '0')}`;
+      }
+
+      function getChapterIndex(t) {
+        if (t < 11) return 0;
+        if (t < 23) return 1;
+        if (t < 36) return 2;
+        return 3;
+      }
+
+      // KRİTİK: Hedef elemanın sahne içindeki gerçek piksel merkezini hesaplar
+      function getCenter(el) {
+        const sRect = stage.getBoundingClientRect();
+        if (!el) return { x: sRect.width * 0.5, y: sRect.height * 0.5 };
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 && r.height === 0) {
+          return { x: sRect.width * 0.5, y: sRect.height * 0.5 };
+        }
+        return {
+          x: r.left + r.width / 2 - sRect.left,
+          y: r.top + r.height / 2 - sRect.top
+        };
+      }
+
+      function getStagePt(rx, ry) {
+        const sRect = stage.getBoundingClientRect();
+        return { x: sRect.width * rx, y: sRect.height * ry };
+      }
+
+      function setCursorPx(x, y, clicking) {
+        els.simCursor.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+        els.clickRipple.classList.toggle('active', Boolean(clicking));
+      }
+
+      function setGhostPx(x, y, label) {
+        els.draggedGhost.classList.remove('hidden');
+        els.draggedGhostLabel.textContent = label;
+        els.draggedGhost.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%) rotate(-2deg)`;
+      }
+
+      function moveCursorBetween(ptA, ptB, progress, clicking) {
+        const p = easeInOut(progress);
+        const x = lerp(ptA.x, ptB.x, p);
+        const y = lerp(ptA.y, ptB.y, p);
+        setCursorPx(x, y, clicking);
+        return { x, y };
+      }
+
+      // Zaman tabanlı deterministik kare çizici
+      function renderFrame(t) {
+        const pct = (t / TOTAL_DURATION) * 100;
+        els.scrubberFill.style.width = `${pct}%`;
+        els.scrubberThumb.style.left = `${pct}%`;
+        els.scrubberTrack.setAttribute('aria-valuenow', t.toFixed(1));
+        els.timeCurrent.textContent = formatSec(t);
+
+        const chIdx = getChapterIndex(t);
+        els.headerActiveLabel.textContent = CHAPTERS[chIdx].short;
+        els.stageChapterTitle.textContent = CHAPTERS[chIdx].title;
+
+        chapterTabs.forEach((tab, idx) => {
+          const active = idx === chIdx;
+          tab.className = active
+            ? 'chapter-tab flex items-center gap-2 px-3 py-2 rounded-xl border border-matblue bg-blue-500/15 text-white text-left text-xs font-bold shadow-sm transition-all'
+            : 'chapter-tab flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-800 bg-bgdark/70 hover:bg-slate-800/80 text-slate-400 text-left text-xs font-semibold transition-all';
+        });
+
+        // Sahne görünürlükleri
+        els.scene1.style.opacity = chIdx === 0 ? '1' : '0';
+        els.scene2.style.opacity = chIdx === 1 ? '1' : '0';
+        els.scene3.style.opacity = chIdx === 2 ? '1' : '0';
+        els.scene4.style.opacity = chIdx === 3 ? '1' : '0';
+        els.draggedGhost.classList.add('hidden');
+
+        // ====================================================================
+        // BÖLÜM 1 (0s - 11s): 4 MB Altı Oyunlar
+        // ====================================================================
+        if (chIdx === 0) {
+          const dropped = t >= 3.4;
+          const testing = t >= 5.6 && t < 8.0;
+          const sent = t >= 9.6;
+
+          els.s1SourceFile.style.opacity = (t >= 1.2 && t < 3.4) ? '0.35' : '1';
+          els.s1TestModal.classList.toggle('hidden', !testing);
+          els.s1SentToast.classList.toggle('hidden', !sent);
+
+          if (dropped) {
+            els.s1DropZone.className = 'border-2 border-solid border-matgreen rounded-xl p-3 sm:p-4 bg-emerald-50 flex items-center justify-between gap-2 transition-all';
+            els.s1DropIcon.className = 'w-8 h-8 rounded-lg bg-matgreen text-white flex items-center justify-center shrink-0';
+            els.s1DropTitle.textContent = 'Hazır ZIP: kesir-oyunu.zip (1.8 MB)';
+            els.s1DropSub.textContent = 'index.html doğrulandı';
+            els.s1CheckBadge.classList.remove('hidden');
+          } else {
+            els.s1DropZone.className = 'border-2 border-dashed border-slate-300 rounded-xl p-3 sm:p-4 bg-slate-50 flex items-center justify-between gap-2 transition-all';
+            els.s1DropIcon.className = 'w-8 h-8 rounded-lg bg-slate-200 text-slate-500 flex items-center justify-center shrink-0';
+            els.s1DropTitle.textContent = 'Henüz .zip veya .html seçilmedi';
+            els.s1DropSub.textContent = 'Dosyayı buraya sürükleyin veya seçin';
+            els.s1CheckBadge.classList.add('hidden');
+          }
+
+          const ptStart = getStagePt(0.14, 0.72);
+          const ptFile = getCenter(els.s1SourceFile);
+          const ptDrop = getCenter(els.s1DropZone);
+          const ptTest = getCenter(els.s1BtnTest);
+          const ptSubmit = getCenter(els.s1BtnSubmit);
+
+          if (t < 1.2) {
+            moveCursorBetween(ptStart, ptFile, t / 1.2, false);
+            els.subtitleText.textContent = '4 MB altındaki saf HTML5 veya ZIP oyunlarınızı doğrudan portala yükleyebilirsiniz.';
+          } else if (t < 3.4) {
+            const pos = moveCursorBetween(ptFile, ptDrop, (t - 1.2) / 2.2, false);
+            setGhostPx(pos.x, pos.y, 'kesir-oyunu.zip (1.8 MB)');
+            els.subtitleText.textContent = 'kesir-oyunu.zip dosyasını yükleme kutusuna sürükleyip bırakın.';
+          } else if (t < 5.6) {
+            moveCursorBetween(ptDrop, ptTest, (t - 3.4) / 1.6, t >= 5.1 && t < 5.6);
+            els.subtitleText.textContent = 'Paket doğrulandı! Şimdi "Göndermeden Önce Test Et" butonuna tıklayın.';
+          } else if (t < 8.0) {
+            setCursorPx(ptTest.x, ptTest.y, false);
+            els.subtitleText.textContent = 'Test penceresinde oyun sorunsuz çalışıyorsa her şey hazır demektir.';
+          } else {
+            moveCursorBetween(ptTest, ptSubmit, (t - 8.0) / 1.1, t >= 9.2 && t < 9.7);
+            els.subtitleText.textContent = sent
+              ? 'Tamamlandı! Oyununuz hoca onayına gönderildi; onaylandığı an yayına girer.'
+              : 'Testi kapatıp "Hoca Onayına Gönder" butonuna tıklayın.';
+          }
+        }
+
+        // ====================================================================
+        // BÖLÜM 2 (11s - 23s): 4 MB Üstü & GitHub Pages / Netlify
+        // ====================================================================
+        if (chIdx === 1) {
+          const lt = t - 11; // 0..12s
+          const showA = lt < 6.5;
+          els.s2PartA.classList.toggle('hidden', !showA);
+          els.s2PartB.classList.toggle('hidden', showA);
+
+          if (showA) {
+            const ptFrom = getStagePt(0.15, 0.75);
+            const ptDrop = getCenter(els.s2DropBox);
+            const ptCopy = getCenter(els.s2CopyBtn);
+
+            if (lt < 2.0) {
+              const pos = moveCursorBetween(ptFrom, ptDrop, lt / 2.0, false);
+              setGhostPx(pos.x, pos.y, 'oyun-klasoru/ (18.4 MB)');
+              els.s2UploadBar.style.width = '0%';
+              els.s2UploadText.textContent = 'Klasör sürükleniyor...';
+              els.s2LinkRow.style.opacity = '0.3';
+              els.s2CopyBtn.textContent = 'Kopyala';
+              els.subtitleText.textContent = '4 MB üstü oyunları ücretsiz Netlify Drop veya GitHub Pages ekranına sürükleyin.';
+            } else if (lt < 4.5) {
+              const p = easeInOut((lt - 2.0) / 2.2);
+              els.s2UploadBar.style.width = `${Math.round(p * 100)}%`;
+              els.s2UploadText.textContent = p < 0.99 ? `Yükleniyor... %${Math.round(p * 100)}` : 'Yayında! Canlı link hazır.';
+              els.s2LinkRow.style.opacity = p > 0.8 ? '1' : '0.3';
+              els.s2CopyBtn.textContent = 'Kopyala';
+              moveCursorBetween(ptDrop, ptCopy, (lt - 2.2) / 2.0, false);
+              els.subtitleText.textContent = 'Dikkat: *.netlify.app ve *.github.io doğrudan çalışır; github.com depo linki çalışmaz!';
+            } else {
+              els.s2UploadBar.style.width = '100%';
+              els.s2UploadText.textContent = 'Yayında! Canlı link hazır.';
+              els.s2LinkRow.style.opacity = '1';
+              setCursorPx(ptCopy.x, ptCopy.y, lt >= 4.9 && lt < 5.5);
+              els.s2CopyBtn.textContent = lt >= 5.1 ? 'Kopyalandı' : 'Kopyala';
+              els.subtitleText.textContent = 'Oluşan canlı web bağlantısını "Kopyala" butonuna basarak alın.';
+            }
+          } else {
+            const bt = lt - 6.5; // 0..5.5s
+            const tabClicked = bt >= 1.2;
+            const pasted = bt >= 2.6;
+            const tested = bt >= 4.3;
+
+            els.s2TabZip.className = tabClicked
+              ? 'py-1.5 rounded-lg text-slate-500'
+              : 'py-1.5 rounded-lg bg-white text-matblue shadow-sm';
+            els.s2TabUrl.className = tabClicked
+              ? 'py-1.5 rounded-lg bg-white text-matblue shadow-sm'
+              : 'py-1.5 rounded-lg text-slate-500';
+            els.s2UrlInput.textContent = pasted ? 'https://mat-oyunum.netlify.app' : '';
+            els.s2UrlOk.classList.toggle('hidden', !tested);
+
+            const ptStart = getStagePt(0.3, 0.35);
+            const ptTabUrl = getCenter(els.s2TabUrl);
+            const ptInput = getCenter(els.s2UrlInput);
+            const ptTest = getCenter(els.s2BtnTest);
+
+            if (bt < 1.5) {
+              moveCursorBetween(ptStart, ptTabUrl, bt / 1.0, bt >= 1.0 && bt < 1.4);
+              els.subtitleText.textContent = 'MatOyun formunda "URL / Klasör Yolu" sekmesine tıklayın.';
+            } else if (bt < 3.0) {
+              moveCursorBetween(ptTabUrl, ptInput, (bt - 1.5) / 0.9, bt >= 2.4 && bt < 2.8);
+              els.subtitleText.textContent = 'Kopyaladığınız canlı linki adres kutusuna yapıştırın.';
+            } else {
+              moveCursorBetween(ptInput, ptTest, (bt - 3.0) / 1.0, bt >= 4.1 && bt < 4.6);
+              els.subtitleText.textContent = tested
+                ? 'Harika! Boyut sınırı olmadan oyununuz doğrudan açıldı.'
+                : 'Şimdi "Göndermeden Önce Test Et" butonuna tıklayıp doğrulayın.';
+            }
+          }
+        }
+
+        // ====================================================================
+        // BÖLÜM 3 (23s - 36s): itch.io Embed Linki Alma
+        // ====================================================================
+        if (chIdx === 2) {
+          const lt = t - 23; // 0..13s
+          const showA = lt < 3.0;
+          const showB = lt >= 3.0 && lt < 10.2;
+          const showC = lt >= 10.2;
+
+          els.s3PartA.classList.toggle('hidden', !showA);
+          els.s3PartB.classList.toggle('hidden', !showB);
+          els.s3PartC.classList.toggle('hidden', !showC);
+
+          if (showA) {
+            const pt = getStagePt(0.5, 0.5);
+            setCursorPx(pt.x, pt.y, false);
+            els.subtitleText.textContent = 'Normal itch.io sayfası iframe içinde açılmaz ve "Bağlanmayı reddetti" hatası verir.';
+          } else if (showB) {
+            const bt = lt - 3.0; // 0..7.2s
+            const distClicked = bt >= 1.4;
+            const embedClicked = bt >= 3.4;
+            const copied = bt >= 5.7;
+
+            els.s3TabDistribute.className = distClicked
+              ? 'px-2.5 py-1 rounded-md bg-matblue text-white transition-colors'
+              : 'px-2.5 py-1 rounded-md bg-slate-700 text-slate-200 transition-colors';
+            els.s3TabEmbed.className = embedClicked
+              ? 'px-2.5 py-1.5 rounded-lg bg-matblue text-white transition-colors'
+              : 'px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-200 transition-colors';
+            els.s3EmbedCodeBox.style.opacity = embedClicked ? '1' : '0.35';
+            els.s3EmbedHighlight.className = embedClicked
+              ? 'px-1 py-0.5 rounded bg-emerald-500/25 text-emerald-300 font-bold'
+              : 'px-1 py-0.5 rounded';
+            els.s3CopyEmbedLabel.textContent = copied ? 'Kopyalandı' : 'Embed Linkini Kopyala';
+
+            const ptStart = getStagePt(0.35, 0.45);
+            const ptDist = getCenter(els.s3TabDistribute);
+            const ptEmbed = getCenter(els.s3TabEmbed);
+            const ptCopy = getCenter(els.s3CopyEmbedBtn);
+
+            if (bt < 1.8) {
+              moveCursorBetween(ptStart, ptDist, bt / 1.1, bt >= 1.2 && bt < 1.6);
+              els.subtitleText.textContent = 'itch.io Dashboard ekranında üst menüdeki "Distribute" sekmesine tıklayın.';
+            } else if (bt < 3.9) {
+              moveCursorBetween(ptDist, ptEmbed, (bt - 1.8) / 1.3, bt >= 3.2 && bt < 3.7);
+              els.subtitleText.textContent = 'Sol menüden "Embed game" sekmesine tıklayın.';
+            } else {
+              moveCursorBetween(ptEmbed, ptCopy, (bt - 3.9) / 1.4, bt >= 5.5 && bt < 6.0);
+              els.subtitleText.textContent = copied
+                ? 'Sadece src içindeki embed-upload linki kopyalandı!'
+                : 'Kodun içindeki "https://itch.io/embed-upload/..." linkini kopyalayın.';
+            }
+          } else {
+            const pt = getStagePt(0.5, 0.52);
+            setCursorPx(pt.x, pt.y, false);
+            els.subtitleText.textContent = 'embed-upload linkini MatOyun URL kutusuna yapıştırın — artık sorunsuz açılır!';
+          }
+        }
+
+        // ====================================================================
+        // BÖLÜM 4 (36s - 48s): Claude / React Siyah Ekran Çözümü
+        // ====================================================================
+        if (chIdx === 3) {
+          const lt = t - 36; // 0..12s
+          const showA = lt < 3.0;
+          els.s4PartA.classList.toggle('hidden', !showA);
+          els.s4PartB.classList.toggle('hidden', showA);
+
+          if (showA) {
+            const pt = getStagePt(0.65, 0.5);
+            setCursorPx(pt.x, pt.y, false);
+            els.subtitleText.textContent = 'Claude veya Arena çıktısı .tsx / Vite içeriyorsa Test ekranında siyah ekran verir.';
+          } else {
+            const bt = lt - 3.0; // 0..9.0s
+            const typedLen = Math.floor(lerp(0, FULL_PROMPT.length, bt / 4.2));
+            els.s4TypedPrompt.textContent = FULL_PROMPT.slice(0, typedLen);
+
+            const ready = bt >= 4.6;
+            const downloaded = bt >= 7.1;
+            els.s4OutputCard.style.opacity = ready ? '1' : '0.25';
+            els.s4DownloadedBadge.classList.toggle('hidden', !downloaded);
+
+            const ptPrompt = getCenter(els.s4PromptBox);
+            const ptDownload = getCenter(els.s4DownloadBtn);
+
+            if (!ready) {
+              setCursorPx(ptPrompt.x, ptPrompt.y, false);
+              els.subtitleText.textContent = 'Sohbete aşağıdaki dönüştürme komutunu yazıp tek index.html dosyası isteyin.';
+            } else {
+              moveCursorBetween(ptPrompt, ptDownload, (bt - 4.6) / 1.8, bt >= 6.8 && bt < 7.4);
+              els.subtitleText.textContent = downloaded
+                ? 'Harika! İnen tek index.html dosyasını hiç ZIP yapmadan doğrudan MatOyun\'a yükleyin.'
+                : 'Oluşan saf index.html dosyasını "İndir" butonuna basıp bilgisayarınıza kaydedin.';
+            }
+          }
+        }
+      }
+
+      function updatePlayUI() {
+        els.iconPlay.classList.toggle('hidden', isPlaying);
+        els.iconPause.classList.toggle('hidden', !isPlaying);
+        els.playPauseLabel.textContent = isPlaying ? 'Duraklat' : (currentTime >= TOTAL_DURATION ? 'Tekrarla' : 'Oynat');
+      }
+
+      function tick(ts) {
+        if (lastTs !== null && isPlaying && !isScrubbing) {
+          const dt = (ts - lastTs) / 1000;
+          currentTime += dt;
+          if (currentTime >= TOTAL_DURATION) {
+            currentTime = TOTAL_DURATION;
+            isPlaying = false;
+            updatePlayUI();
+          }
+          renderFrame(currentTime);
+        }
+        lastTs = ts;
+        requestAnimationFrame(tick);
+      }
+
+      // Oynatıcı Kontrolleri
+      els.playPauseBtn.addEventListener('click', () => {
+        if (currentTime >= TOTAL_DURATION) currentTime = 0;
+        isPlaying = !isPlaying;
+        updatePlayUI();
+      });
+
+      document.getElementById('replayBtn').addEventListener('click', () => {
+        currentTime = 0;
+        isPlaying = true;
+        updatePlayUI();
+        renderFrame(currentTime);
+      });
+
+      document.getElementById('prevChapterBtn').addEventListener('click', () => {
+        const idx = getChapterIndex(currentTime);
+        const target = idx > 0 ? idx - 1 : 0;
+        currentTime = CHAPTERS[target].start;
+        isPlaying = true;
+        updatePlayUI();
+        renderFrame(currentTime);
+      });
+
+      document.getElementById('nextChapterBtn').addEventListener('click', () => {
+        const idx = getChapterIndex(currentTime);
+        const target = idx < CHAPTERS.length - 1 ? idx + 1 : 0;
+        currentTime = CHAPTERS[target].start;
+        isPlaying = true;
+        updatePlayUI();
+        renderFrame(currentTime);
+      });
+
+      chapterTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          const idx = Number(tab.dataset.jumpChapter);
+          currentTime = CHAPTERS[idx].start;
+          isPlaying = true;
+          updatePlayUI();
+          renderFrame(currentTime);
+        });
+      });
+
+      // Sürüklenebilir Zaman Çubuğu (Mouse + Touch)
+      function seekFromClientX(clientX) {
+        const rect = els.scrubberTrack.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        currentTime = ratio * TOTAL_DURATION;
+        renderFrame(currentTime);
+      }
+
+      els.scrubberTrack.addEventListener('pointerdown', e => {
+        isScrubbing = true;
+        els.scrubberTrack.setPointerCapture(e.pointerId);
+        seekFromClientX(e.clientX);
+      });
+
+      els.scrubberTrack.addEventListener('pointermove', e => {
+        if (isScrubbing) seekFromClientX(e.clientX);
+      });
+
+      els.scrubberTrack.addEventListener('pointerup', e => {
+        if (!isScrubbing) return;
+        isScrubbing = false;
+        els.scrubberTrack.releasePointerCapture(e.pointerId);
+      });
+
+      // Pencere yeniden boyutlandığında imleç konumunu anında güncelle
+      window.addEventListener('resize', () => renderFrame(currentTime));
+
+      // Komut Kopyalama (iFrame uyumlu)
+      document.getElementById('copyPromptBtn').addEventListener('click', () => {
+        const text = document.getElementById('promptTextBox').textContent.trim();
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (err) {}
+        ta.remove();
+
+        document.getElementById('copyIconDefault').classList.add('hidden');
+        document.getElementById('copyIconDone').classList.remove('hidden');
+        document.getElementById('copyPromptLabel').textContent = 'Komut Kopyalandı!';
+        setTimeout(() => {
+          document.getElementById('copyIconDefault').classList.remove('hidden');
+          document.getElementById('copyIconDone').classList.add('hidden');
+          document.getElementById('copyPromptLabel').textContent = 'Claude / React Dönüştürme Komutunu Kopyala';
+        }, 2200);
+      });
+
+      window.onload = function () {
+        renderFrame(0);
+        updatePlayUI();
+        requestAnimationFrame(tick);
+      };
+    })();
+  </script>
+</body>
+</html>
