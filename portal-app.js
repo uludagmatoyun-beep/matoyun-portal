@@ -1078,18 +1078,45 @@
     document.getElementById('subCoverFile').addEventListener('change', e => {
       const file = e.target.files[0];
       if (!file) return;
-      if (file.size > 1024 * 1024) {
-        showToast('Kapak görseli 1 MB boyutundan küçük olmalıdır.');
+      if (!file.type.startsWith('image/')) {
+        showToast('Lütfen geçerli bir görsel dosyası (PNG, JPG, WebP) seçin.');
         e.target.value = '';
         return;
       }
-      const reader = new FileReader();
-      reader.onload = () => {
-        state.draftCoverDataUrl = String(reader.result || '');
-        document.getElementById('coverFileLabel').textContent = `Seçildi: ${file.name}`;
+
+      const objUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(objUrl);
+        const MAX_W = 800;
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (w > MAX_W) {
+          h = Math.round((h * MAX_W) / w);
+          w = MAX_W;
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        const kb = Math.round((dataUrl.length * 3) / 4 / 1024);
+
+        state.draftCoverDataUrl = dataUrl;
+        document.getElementById('coverFileLabel').textContent = `Hazır: ${file.name} (otomatik optimize edildi, ~${kb} KB)`;
         renderLivePreview();
       };
-      reader.readAsDataURL(file);
+      img.onerror = () => {
+        URL.revokeObjectURL(objUrl);
+        showToast('Görsel işlenemedi, lütfen başka bir dosya deneyin.');
+        e.target.value = '';
+      };
+      img.src = objUrl;
     });
 
     document.getElementById('subPackageFile').addEventListener('change', async e => {
