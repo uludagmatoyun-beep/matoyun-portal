@@ -361,14 +361,12 @@
   }
 
   function buildGameCardHtml(game, isPreview) {
-    const srcBadgeClass = game.sourceType === 'zip' ? 'source-badge zip' : 'source-badge';
     return `
       <article class="game-card">
         <div class="card-cover">
           ${renderCoverMarkup(game)}
           <div class="card-badges">
             <span class="grade-badge">${escapeHtml(game.grade)}. Sınıf</span>
-            <span class="${srcBadgeClass}">${escapeHtml(getSourceLabel(game))}</span>
           </div>
         </div>
         <div class="card-body">
