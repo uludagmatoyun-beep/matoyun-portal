@@ -13,8 +13,87 @@
   <meta property="og:image" content="https://matoyun.com.tr/og-kapak.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="stylesheet" href="style.css?v=2">
+  <style>
+    #pagePreloader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: #f8fafc;
+      color: #0f172a;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    [data-theme="dark"] #pagePreloader {
+      background: #0b1120;
+      color: #f8fafc;
+    }
+    #pagePreloader.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .preloader-logo {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: #2563eb;
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.28);
+      animation: preloaderPulse 1.4s ease-in-out infinite;
+    }
+    .preloader-title {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .preloader-bar {
+      width: 140px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(37, 99, 235, 0.16);
+      overflow: hidden;
+    }
+    .preloader-bar::after {
+      content: "";
+      display: block;
+      width: 45%;
+      height: 100%;
+      border-radius: 999px;
+      background: #2563eb;
+      animation: preloaderSlide 1s ease-in-out infinite;
+    }
+    @keyframes preloaderPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    @keyframes preloaderSlide {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(260%); }
+    }
+  </style>
 </head>
 <body>
+
+<!-- SAYFA YÜKLEME EKRANI -->
+  <div id="pagePreloader" aria-label="MatOyun Akademi yükleniyor">
+    <div class="preloader-logo" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="8" height="8" rx="2"></rect>
+        <rect x="13" y="3" width="8" height="8" rx="2"></rect>
+        <rect x="3" y="13" width="8" height="8" rx="2"></rect>
+        <path d="M17 13v8M13 17h8"></path>
+      </svg>
+    </div>
+    <div class="preloader-title">MatOyun Akademi</div>
+    <div class="preloader-bar"></div>
+  </div>  
 
   <!-- ÜST ÇUBUK (HEADER) -->
   <header class="site-header">
@@ -640,6 +719,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <script src="./portal-data.js"></script>
-  <script src="./portal-app.js?v=5"></script>
+  <script src="./portal-app.js?v=6"></script>
 </body>
 </html>
