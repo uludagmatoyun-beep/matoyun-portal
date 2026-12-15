@@ -33,6 +33,7 @@
   const THEME_KEY = 'matoyun_portal_theme_v1';
   const HERO_ROTATE_MS = 6000;
   const MAX_PACKAGE_BYTES = 4 * 1024 * 1024; // 4 MB
+  const AUDIT_REPORT_BASE = 'https://matoyun-rapor.uludagmatoyun.workers.dev/?id='; 
 
   const state = {
     games: [],
@@ -548,6 +549,129 @@
     return `${window.location.origin}${window.location.pathname}?oyun=${encodeURIComponent(game.id)}`;
   }
 
+  function getAuditReportUrl(gameId) {
+    return `${AUDIT_REPORT_BASE}${encodeURIComponent(gameId)}`;
+  }
+
+  async function copyAuditReportLink(game) {
+    if (!game || !game.id) return;
+    const url = getAuditReportUrl(game.id);
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    showToast('YZ Denetim Raporu linki kopyalandı! ChatGPT, Claude veya Gemini\'ye yapıştırabilirsiniz.');
+  }
+
+  function sanitizeSourceForAudit(html) {
+    let clean = String(html || '')
+      .replace(/data:[a-z0-9+/.-]+;base64,[A-Za-z0-9+/=]{100,}/gi, '[GÖRSEL_VEYA_SES_BASE64_TEMİZLENDİ]')
+      .replace(/<!--[\s\S]*?-->/g, '');
+    const MAX_LEN = 60000;
+    if (clean.length > MAX_LEN) {
+      clean = clean.slice(0, MAX_LEN) + '\n\n/* ... Kod çok uzun olduğu için devamı kısaltıldı ... */';
+    }
+    return clean;
+  }
+
+  function injectAuditTelemetry(html, gameId) {
+    const script = `<script>
+(function(){
+  if (window.__matoyunAuditLoaded) return;
+  window.__matoyunAuditLoaded = true;
+  var gameId = ${JSON.stringify(gameId)};
+  var jsErrors = [], layoutIssues = [], interactions = [];
+  var sendTimer = null;
+  function pushUnique(arr, val, limit) {
+    if (!val || arr.indexOf(val) !== -1) return;
+    if (arr.length >= limit) arr.shift();
+    arr.push(val);
+    scheduleSend();
+  }
+  function scheduleSend() {
+    clearTimeout(sendTimer);
+    sendTimer = setTimeout(function(){
+      try {
+        window.parent.postMessage({
+          type: 'MATOYUN_AUDIT',
+          gameId: gameId,
+          jsErrors: jsErrors,
+          layoutIssues: layoutIssues,
+          interactions: interactions
+        }, '*');
+      } catch(e) {}
+    }, 1200);
+  }
+  window.addEventListener('error', function(ev){
+    pushUnique(jsErrors, (ev.message || 'JS Hatası') + (ev.lineno ? ' (Satır ' + ev.lineno + ')' : ''), 15);
+  });
+  window.addEventListener('unhandledrejection', function(ev){
+    pushUnique(jsErrors, 'Promise Hatası: ' + String(ev.reason || ''), 15);
+  });
+  var origErr = console.error;
+  console.error = function(){
+    try { pushUnique(jsErrors, Array.from(arguments).join(' ').slice(0, 180), 15); } catch(e){}
+    if (origErr) origErr.apply(console, arguments);
+  };
+  document.addEventListener('click', function(e){
+    var el = e.target && e.target.closest ? e.target.closest('button, a, [role="button"], input[type="submit"]') : e.target;
+    if (!el) return;
+    var label = (el.innerText || el.value || el.getAttribute('aria-label') || el.id || el.tagName || '').trim().replace(/\\s+/g, ' ').slice(0, 40);
+    if (label) pushUnique(interactions, label, 25);
+    setTimeout(runLayoutAudit, 400);
+  }, true);
+  function runLayoutAudit() {
+    var vw = window.innerWidth, vh = window.innerHeight;
+    if (!vw || !vh) return;
+    var nodes = Array.from(document.querySelectorAll('button, input, select, .card, [role="button"]')).filter(function(el){
+      var st = getComputedStyle(el);
+      if (st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') return false;
+      var r = el.getBoundingClientRect();
+      return r.width > 8 && r.height > 8;
+    }).slice(0, 40);
+    var rects = nodes.map(function(el){
+      return {
+        name: (el.innerText || el.placeholder || el.id || el.tagName).trim().replace(/\\s+/g, ' ').slice(0, 28),
+        r: el.getBoundingClientRect()
+      };
+    });
+    for (var i = 0; i < rects.length; i++) {
+      var a = rects[i];
+      if (a.r.right > vw + 4 || a.r.left < -4) {
+        pushUnique(layoutIssues, 'Yatay taşma: "' + a.name + '" ekran dışına taşıyor.', 15);
+      }
+      for (var j = i + 1; j < rects.length; j++) {
+        var b = rects[j];
+        var ox = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+        var oy = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+        if (ox > 8 && oy > 8) {
+          pushUnique(layoutIssues, 'Çakışma (üst üste binme): "' + a.name + '" ile "' + b.name + '" üst üste geliyor.', 15);
+        }
+      }
+    }
+  }
+  window.addEventListener('load', function(){ setTimeout(runLayoutAudit, 800); });
+  setTimeout(runLayoutAudit, 1500);
+})();
+<\\/script>`;
+    return /<\/body>/i.test(html) ? html.replace(/<\/body>/i, script + '</body>') : (html + script);
+  }
+
+  function saveCleanSourceForAudit(gameId, rawHtml) {
+    if (!gameId || String(gameId).startsWith('draft-') || String(gameId).startsWith('admin-inspect-')) return;
+    const cleanSource = sanitizeSourceForAudit(rawHtml);
+    db.ref(`audits/${gameId}`).update({
+      cleanSource,
+      sourceUpdatedAt: Date.now()
+    }).catch(() => {});
+  } 
+   
   function openShareById(id) {
     const game = state.games.find(g => g.id === id);
     if (game) openShareModal(game);
@@ -850,6 +974,7 @@
         </div>
         <div class="admin-actions">
           <button class="btn btn-secondary btn-sm" data-my-action="preview" data-id="${escapeHtml(g.id)}">Ön İzle</button>
+          <button class="btn btn-outline btn-sm" data-my-action="audit" data-id="${escapeHtml(g.id)}">YZ Raporu</button>
           <button class="btn btn-primary btn-sm" data-my-action="edit" data-id="${escapeHtml(g.id)}">Güncelle / Yeni Sürüm</button>
         </div>
       </div>`).join('');
@@ -860,6 +985,7 @@
         if (!target) return;
         if (btn.dataset.myAction === 'preview') openGamePlayer(target);
         if (btn.dataset.myAction === 'edit') startEditingGame(target);
+        if (btn.dataset.myAction === 'audit') copyAuditReportLink(target); 
       });
     });
   }
@@ -982,6 +1108,7 @@
         <div class="admin-actions">
           <button class="btn btn-outline btn-sm" data-admin-action="guide" data-id="${escapeHtml(g.id)}">Kılavuz</button>
           <button class="btn btn-secondary btn-sm" data-admin-action="preview" data-id="${escapeHtml(g.id)}">Ön İzle</button>
+          <button class="btn btn-outline btn-sm" data-admin-action="audit" data-id="${escapeHtml(g.id)}">YZ Raporu</button>
           ${g.status !== 'approved' ? `<button class="btn btn-success btn-sm" data-admin-action="approve" data-id="${escapeHtml(g.id)}">Onayla</button>` : ''}
           ${g.status === 'approved' && !g.featured ? `<button class="btn btn-outline btn-sm" data-admin-action="feature" data-id="${escapeHtml(g.id)}">Öne Çıkar</button>` : ''}
           ${g.status !== 'hidden' ? `<button class="btn btn-outline btn-sm" data-admin-action="hide" data-id="${escapeHtml(g.id)}">Gizle</button>` : ''}
@@ -999,6 +1126,7 @@
 
         if (action === 'guide') { openGuideModal(target); return; }
         if (action === 'preview') { openGamePlayer(target); return; }
+        if (action === 'audit') { copyAuditReportLink(target); return; } 
 
         try {
           if (action === 'approve') {
@@ -1036,9 +1164,16 @@
      ------------------------------------------------------------------------ */
   function setIframeHtml(html) {
     const iframe = document.getElementById('gameIframe');
+    const active = state.activePlayerGame;
+    const isReal = Boolean(active && active.id && !String(active.id).startsWith('draft-') && !String(active.id).startsWith('admin-inspect-'));
+    let finalHtml = html;
+    if (isReal) {
+      saveCleanSourceForAudit(active.id, html);
+      finalHtml = injectAuditTelemetry(html, active.id);
+    }
     iframe.removeAttribute('srcdoc');
     iframe.src = 'about:blank';
-    requestAnimationFrame(() => { iframe.srcdoc = html; });
+    requestAnimationFrame(() => { iframe.srcdoc = finalHtml; });
   }
 
   function setIframeUrl(url) {
@@ -1141,6 +1276,8 @@
 
     const isRealGame = Boolean(game && game.id && !String(game.id).startsWith('draft-') && !String(game.id).startsWith('admin-inspect-'));
     const shareBtn = document.getElementById('playerShareBtn');
+    const auditBtn = document.getElementById('playerAuditBtn');
+    if (auditBtn) auditBtn.classList.toggle('hidden', !isRealGame); 
     if (shareBtn) shareBtn.classList.toggle('hidden', !isRealGame);
     if (isRealGame) {
       history.replaceState(null, '', `?oyun=${encodeURIComponent(game.id)}`);
@@ -1571,6 +1708,20 @@
     document.getElementById('playerShareBtn').addEventListener('click', () => {
       if (state.activePlayerGame) openShareModal(state.activePlayerGame);
     });
+    document.getElementById('playerAuditBtn').addEventListener('click', () => {
+      if (state.activePlayerGame) copyAuditReportLink(state.activePlayerGame);
+    });
+
+    window.addEventListener('message', ev => {
+      const d = ev.data;
+      if (!d || d.type !== 'MATOYUN_AUDIT' || !d.gameId) return;
+      db.ref(`audits/${d.gameId}`).update({
+        jsErrors: Array.isArray(d.jsErrors) ? d.jsErrors : [],
+        layoutIssues: Array.isArray(d.layoutIssues) ? d.layoutIssues : [],
+        interactions: Array.isArray(d.interactions) ? d.interactions : [],
+        telemetryUpdatedAt: Date.now()
+      }).catch(() => {});
+    }); 
     document.getElementById('shareCloseBtn').addEventListener('click', closeShareModal);
     document.getElementById('shareDismissBtn').addEventListener('click', closeShareModal);
     document.getElementById('shareModal').addEventListener('click', e => {
