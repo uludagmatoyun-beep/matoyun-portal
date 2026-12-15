@@ -582,7 +582,7 @@
       .replace(/\n{3,}/g, '\n\n')
       .trim();
 
-    const MAX_LEN = 220000;
+    const MAX_LEN = 300000;
     if (clean.length > MAX_LEN) {
       clean = clean.slice(0, MAX_LEN) + '\n\n/* ... Kod çok uzun olduğu için devamı kısaltıldı ... */';
     }
