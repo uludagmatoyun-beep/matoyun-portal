@@ -119,6 +119,60 @@
     }, 3600);
   }
 
+  function showCustomDialog({
+    title = 'İşlem Onayı',
+    message = '',
+    mode = 'confirm', // 'confirm' | 'prompt'
+    placeholder = '',
+    confirmText = 'Onayla',
+    cancelText = 'Vazgeç',
+    danger = false
+  }) {
+    return new Promise(resolve => {
+      const modal = document.getElementById('customDialogModal');
+      const titleEl = document.getElementById('customDialogTitle');
+      const msgEl = document.getElementById('customDialogMessage');
+      const inputWrap = document.getElementById('customDialogInputWrap');
+      const inputEl = document.getElementById('customDialogInput');
+      const confirmBtn = document.getElementById('customDialogConfirm');
+      const cancelBtn = document.getElementById('customDialogCancel');
+      const closeBtn = document.getElementById('customDialogClose');
+
+      titleEl.textContent = title;
+      msgEl.textContent = message;
+      confirmBtn.textContent = confirmText;
+      cancelBtn.textContent = cancelText;
+      confirmBtn.classList.toggle('btn-danger-solid', Boolean(danger));
+
+      if (mode === 'prompt') {
+        inputWrap.classList.remove('hidden');
+        inputEl.value = '';
+        inputEl.placeholder = placeholder || 'Notunuzu yazın...';
+      } else {
+        inputWrap.classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+      if (mode === 'prompt') setTimeout(() => inputEl.focus(), 50);
+
+      const cleanup = (result) => {
+        modal.classList.add('hidden');
+        confirmBtn.onclick = null;
+        cancelBtn.onclick = null;
+        closeBtn.onclick = null;
+        modal.onclick = null;
+        resolve(result);
+      };
+
+      confirmBtn.onclick = () => cleanup(mode === 'prompt' ? inputEl.value.trim() : true);
+      cancelBtn.onclick = () => cleanup(mode === 'prompt' ? null : false);
+      closeBtn.onclick = () => cleanup(mode === 'prompt' ? null : false);
+      modal.onclick = (e) => {
+        if (e.target === modal) cleanup(mode === 'prompt' ? null : false);
+      };
+    });
+  } 
+   
   function renderCoverMarkup(game) {
     const fallbackSvg = COVER_SVGS[game.fallbackSvgKey] || COVER_SVGS.generic;
     if (game.coverUrl && game.coverUrl.trim()) {
@@ -1145,7 +1199,14 @@
             await db.ref(`games/${id}`).update({ status: 'hidden', featured: false });
             showToast(`"${target.title}" vitrinden gizlendi.`);
           } else if (action === 'reject') {
-            const note = prompt('Öğrenciye geri dönüt / düzeltme notu yazın (isteğe bağlı):', target.feedback || '');
+            const note = await showCustomDialog({
+              title: 'Oyunu Reddet / Düzeltme İste',
+              message: 'Öğrenciye geri dönüt veya düzeltme notu yazabilirsiniz (isteğe bağlı):',
+              mode: 'prompt',
+              placeholder: 'Örn: Kazanım kodu eksik veya 2. seviyede buton çakışması var...',
+              confirmText: 'Reddet',
+              danger: true
+            });
             if (note === null) return;
             await db.ref(`games/${id}`).update({ status: 'rejected', featured: false, feedback: note.trim() });
             showToast(`"${target.title}" reddedildi ve geri dönüt kaydedildi.`);
@@ -1156,7 +1217,14 @@
             state.heroIndex = 0;
             showToast(`"${target.title}" öne çıkan oyun olarak ayarlandı.`);
           } else if (action === 'delete') {
-            if (!confirm(`"${target.title}" kalıcı olarak silinsin mi?`)) return;
+            const ok = await showCustomDialog({
+              title: 'Oyunu Kalıcı Olarak Sil',
+              message: 'Bu oyunu arşivden tamamen silmek istediğinize emin misiniz? Bu işlem geri alınamaz.',
+              mode: 'confirm',
+              confirmText: 'Kalıcı Olarak Sil',
+              danger: true
+            });
+            if (!ok) return;
             await db.ref(`games/${id}`).remove();
             await db.ref(`packages/${id}`).remove();
             showToast(`"${target.title}" arşivden silindi.`);
