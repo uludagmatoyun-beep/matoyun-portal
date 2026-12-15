@@ -133,6 +133,14 @@
           <span>Oyun Gönder</span>
         </button>
 
+        <button class="nav-tab hidden" id="myGamesNavTab" data-view="mygames">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span>Oyunlarım</span>
+        </button>
+        
         <button class="nav-tab hidden" id="adminNavTab" data-view="admin">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
@@ -233,6 +241,16 @@
             <p>HTML5 oyununuzu (<strong>.zip</strong> paketi, tek <strong>.html</strong> veya web bağlantısı) ve öğretmen kılavuzu bilgilerini ekleyip onaya gönderin.</p>
           </div>
 
+          <div id="submitAuthNotice" class="info-box" style="margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+            <span><strong>İpucu:</strong> Oyununuzu sonradan güncellemek (yeni sürüm yüklemek) ve hocanın geri dönüt notlarını görmek için Google ile giriş yapabilirsiniz.</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="submitInlineLoginBtn">Google ile Giriş Yap</button>
+          </div>
+
+          <div id="editingGameBanner" class="info-box hidden" style="margin-bottom: 16px; border-color: var(--accent); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+            <span id="editingGameBannerText"><strong>Güncelleme Modu:</strong> Mevcut oyunu düzenliyorsunuz.</span>
+            <button type="button" class="btn btn-outline btn-sm" id="cancelEditGameBtn">İptal Et</button>
+          </div>
+          
           <form id="submitGameForm">
             <div class="form-grid">
               <div class="form-group">
@@ -433,6 +451,18 @@
       </div>
     </section>
 
+    <!-- SEKME 2.5: ÖĞRENCİ OYUNLARIM -->
+    <section id="view-mygames" class="hidden">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Gönderdiğim Oyunlar</h2>
+          <span class="result-meta">Oyunlarınızın onay durumunu ve hoca geri dönütlerini buradan takip edip yeni sürüm yükleyebilirsiniz.</span>
+        </div>
+        <button class="btn btn-primary btn-sm" id="myGamesNewBtn">+ Yeni Oyun Gönder</button>
+      </div>
+      <div class="admin-list" id="myGamesList"></div>
+    </section>
+    
     <!-- SEKME 3: HOCA ONAY PANELİ -->
     <section id="view-admin" class="hidden">
       <div class="panel-card auth-card" id="adminLoginCard">
