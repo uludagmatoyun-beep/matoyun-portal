@@ -1458,6 +1458,13 @@
     });
   }
 
+  function hidePagePreloader() {
+    const loader = document.getElementById('pagePreloader');
+    if (!loader || loader.classList.contains('is-hidden')) return;
+    loader.classList.add('is-hidden');
+    setTimeout(() => loader.remove(), 400);
+  }
+
   function init() {
     const savedTheme = (() => {
       try { return localStorage.getItem(THEME_KEY) || 'light'; } catch (e) { return 'light'; }
@@ -1466,6 +1473,9 @@
     updateScoresUI();
     updateTimerUI();
     bindEvents();
+
+    // İnternet çok yavaşsa ekranın takılı kalmaması için güvenlik sınırı
+    setTimeout(hidePagePreloader, 5000);
 
     // Oturum durumunu canlı dinle
     auth.onAuthStateChanged(user => {
@@ -1481,6 +1491,7 @@
       state.games = Object.values(val).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       state.loadingGames = false;
       refreshAllViews();
+      hidePagePreloader();
 
       if (!state.handledInitialDeepLink) {
         state.handledInitialDeepLink = true;
@@ -1494,6 +1505,7 @@
     }, err => {
       state.loadingGames = false;
       refreshAllViews();
+      hidePagePreloader();
       showToast('Veritabanı okunamadı: ' + (err.message || ''));
     });
   }
