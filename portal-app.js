@@ -563,7 +563,7 @@
     if (/^https?:\/\/(www\.)?github\.com\//i.test(val)) {
       return 'Bu bir GitHub depo (kod) linki! Ayarlar → Pages kısmındaki "...github.io" canlı site linkini yapıştırın.';
     }
-    if (/\.itch\.io\//i.test(val)) {
+    if (/itch\.io\//i.test(val)) {
       if (/itch\.io\/embed\//i.test(val)) {
         return 'Bu sadece tanıtım kartı linki! Hemen altındaki "Embed game" başlığından "embed-upload" linkini kopyalayın.';
       }
