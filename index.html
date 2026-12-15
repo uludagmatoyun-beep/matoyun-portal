@@ -759,6 +759,24 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <script src="./portal-data.js"></script>
-  <script src="./portal-app.js?v=11"></script>
+  <script src="./portal-app.js?v=12"></script>
+  <div class="modal-backdrop hidden" id="customDialogModal">
+    <div class="modal-card custom-dialog-card">
+      <div class="custom-dialog-header">
+        <h3 id="customDialogTitle">İşlem Onayı</h3>
+        <button type="button" class="icon-btn" id="customDialogClose" aria-label="Kapat">✕</button>
+      </div>
+      <div class="custom-dialog-body">
+        <p id="customDialogMessage" class="custom-dialog-msg"></p>
+        <div id="customDialogInputWrap" class="hidden">
+          <textarea id="customDialogInput" rows="3" placeholder="Öğrenciye iletilecek düzeltme notunu yazın..."></textarea>
+        </div>
+      </div>
+      <div class="custom-dialog-actions">
+        <button type="button" class="btn btn-outline btn-sm" id="customDialogCancel">Vazgeç</button>
+        <button type="button" class="btn btn-primary btn-sm" id="customDialogConfirm">Onayla</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
