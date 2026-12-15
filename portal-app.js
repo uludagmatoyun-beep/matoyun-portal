@@ -40,6 +40,7 @@
     currentUser: null,
     isAdmin: false,
     activeView: 'showcase',
+    editingGameId: null, 
     searchQuery: '',
     selectedGrade: 'all',
     selectedTerm: 'all',
@@ -169,6 +170,8 @@
     const userWrap = document.getElementById('userMenuWrap');
     const emailLabel = document.getElementById('userEmailLabel');
     const adminTab = document.getElementById('adminNavTab');
+    const myGamesTab = document.getElementById('myGamesNavTab');
+    const submitAuthNotice = document.getElementById('submitAuthNotice');
 
     if (state.currentUser) {
       loginBtn.classList.add('hidden');
@@ -181,11 +184,18 @@
       emailLabel.textContent = '';
     }
 
+    if (myGamesTab) myGamesTab.classList.toggle('hidden', !state.currentUser);
+    if (submitAuthNotice) submitAuthNotice.classList.toggle('hidden', Boolean(state.currentUser));
+
     adminTab.classList.toggle('hidden', !state.isAdmin);
     if (!state.isAdmin && state.activeView === 'admin') {
       setActiveView('showcase');
     }
+    if (!state.currentUser && state.activeView === 'mygames') {
+      setActiveView('showcase');
+    }
     if (state.activeView === 'admin') renderAdminPanel();
+    if (state.activeView === 'mygames') renderMyGamesPanel();
   }
 
   /* ------------------------------------------------------------------------
@@ -736,6 +746,7 @@
 
   function resetSubmissionForm() {
     document.getElementById('submitGameForm').reset();
+    state.editingGameId = null;
     state.draftCoverDataUrl = '';
     state.draftPackageKind = '';
     state.draftZipBuffer = null;
@@ -744,9 +755,113 @@
     state.draftPackageFileName = '';
     document.getElementById('coverFileLabel').textContent = 'Görsel seçilmezse yukarıdaki özel SVG kapak kullanılır.';
     document.getElementById('packageFileLabel').textContent = 'Henüz .zip veya .html dosyası seçilmedi';
+    document.getElementById('editingGameBanner').classList.add('hidden');
+    document.querySelector('#submitGameBtn span').textContent = 'Hoca Onayına Gönder';
     renderZipManifestChips([]);
     setSubmitSourceMode('package');
     renderLivePreview();
+  }
+
+  function startEditingGame(game) {
+    resetSubmissionForm();
+    state.editingGameId = game.id;
+
+    document.getElementById('subTitle').value = game.title || '';
+    document.getElementById('subCreator').value = game.creator || '';
+    document.getElementById('subGrade').value = game.grade || '8';
+    document.getElementById('subTerm').value = game.term || '2026-2027 Güz';
+    document.getElementById('subTopic').value = game.topic || '';
+    document.getElementById('subOutcome').value = game.outcome || '';
+    document.getElementById('subStage').value = game.stage || 'Konu Pekiştirme';
+    document.getElementById('subPlayMode').value = game.playMode || 'Bireysel Çalışma';
+    document.getElementById('subDuration').value = game.duration || '10-15 dk';
+    document.getElementById('subFallbackTheme').value = game.fallbackSvgKey || 'generic';
+    document.getElementById('subDesc').value = game.description || '';
+    document.getElementById('subMisconception').value = game.misconception || '';
+    document.getElementById('subTeacherNote').value = game.teacherNote || '';
+    document.getElementById('subHasBuiltInScoring').checked = Boolean(game.hasBuiltInScoring);
+
+    if (game.coverUrl && game.coverUrl.startsWith('data:')) {
+      state.draftCoverDataUrl = game.coverUrl;
+      document.getElementById('coverFileLabel').textContent = 'Mevcut kapak görseli korunacak (değiştirmek için yenisini seçin).';
+    } else {
+      document.getElementById('subCoverUrl').value = game.coverUrl || '';
+    }
+
+    if (game.sourceType === 'url' || game.sourceType === 'path') {
+      setSubmitSourceMode('url');
+      document.getElementById('subGameUrl').value = game.gameUrl || '';
+    } else {
+      setSubmitSourceMode('package');
+      document.getElementById('packageFileLabel').textContent =
+        'Mevcut oyun paketi korunacak (yeni sürüm için yeni .zip veya .html seçin)';
+    }
+
+    document.getElementById('editingGameBannerText').innerHTML =
+      `<strong>Güncelleme Modu:</strong> "${escapeHtml(game.title)}" oyununu düzenliyorsunuz. Kaydettiğinizde tekrar hoca onayına gider.`;
+    document.getElementById('editingGameBanner').classList.remove('hidden');
+    document.querySelector('#submitGameBtn span').textContent = 'Güncellemeyi Onaya Gönder';
+
+    setActiveView('submit');
+    renderLivePreview();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderMyGamesPanel() {
+    const listEl = document.getElementById('myGamesList');
+    if (!state.currentUser) {
+      listEl.innerHTML = '';
+      return;
+    }
+
+    const uid = state.currentUser.uid;
+    const email = (state.currentUser.email || '').toLowerCase();
+    const myGames = state.games.filter(g =>
+      (g.ownerUid && g.ownerUid === uid) ||
+      (g.ownerEmail && g.ownerEmail.toLowerCase() === email)
+    );
+
+    if (myGames.length === 0) {
+      listEl.innerHTML = `
+        <div class="empty-state">
+          <h3>Bu hesapla gönderilmiş oyun henüz yok</h3>
+          <p>Giriş yapmış durumdayken "Oyun Gönder" sekmesinden yüklediğiniz oyunlar burada listelenir.</p>
+        </div>`;
+      return;
+    }
+
+    const statusLabels = { approved: 'Yayında', pending: 'Onay Bekliyor', hidden: 'Gizli', rejected: 'Düzeltme / Reddedildi' };
+
+    listEl.innerHTML = myGames.map(g => `
+      <div class="admin-row">
+        <div class="admin-thumb">${renderCoverMarkup(g)}</div>
+        <div style="min-width:0;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+            <span class="status-pill status-${g.status}">${statusLabels[g.status] || g.status}</span>
+            <span class="tag-topic">${escapeHtml(g.grade)}. Sınıf • ${escapeHtml(g.topic)}</span>
+            <span class="tag-term">${escapeHtml(g.term || '2026-2027 Güz')}</span>
+          </div>
+          <h3 style="margin:0 0 4px; font-size:1.02rem;">${escapeHtml(g.title)}</h3>
+          <p style="margin:0; font-size:0.86rem; color:var(--text-secondary);">${escapeHtml(g.description)}</p>
+          ${g.feedback ? `
+            <div style="margin-top:8px; padding:8px 12px; border-radius:8px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.28); font-size:0.84rem;">
+              <strong>Hoca Geri Dönütü:</strong> ${escapeHtml(g.feedback)}
+            </div>` : ''}
+        </div>
+        <div class="admin-actions">
+          <button class="btn btn-secondary btn-sm" data-my-action="preview" data-id="${escapeHtml(g.id)}">Ön İzle</button>
+          <button class="btn btn-primary btn-sm" data-my-action="edit" data-id="${escapeHtml(g.id)}">Güncelle / Yeni Sürüm</button>
+        </div>
+      </div>`).join('');
+
+    listEl.querySelectorAll('[data-my-action]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = myGames.find(x => x.id === btn.dataset.id);
+        if (!target) return;
+        if (btn.dataset.myAction === 'preview') openGamePlayer(target);
+        if (btn.dataset.myAction === 'edit') startEditingGame(target);
+      });
+    });
   }
 
   function setSubmitSourceMode(mode) {
@@ -893,8 +1008,10 @@
             await db.ref(`games/${id}`).update({ status: 'hidden', featured: false });
             showToast(`"${target.title}" vitrinden gizlendi.`);
           } else if (action === 'reject') {
-            await db.ref(`games/${id}`).update({ status: 'rejected', featured: false });
-            showToast(`"${target.title}" reddedildi.`);
+            const note = prompt('Öğrenciye geri dönüt / düzeltme notu yazın (isteğe bağlı):', target.feedback || '');
+            if (note === null) return;
+            await db.ref(`games/${id}`).update({ status: 'rejected', featured: false, feedback: note.trim() });
+            showToast(`"${target.title}" reddedildi ve geri dönüt kaydedildi.`);
           } else if (action === 'feature') {
             const updates = {};
             state.games.forEach(x => { updates[`games/${x.id}/featured`] = (x.id === id); });
@@ -1067,7 +1184,7 @@
      ------------------------------------------------------------------------ */
   function setActiveView(viewName) {
     state.activeView = viewName;
-    ['showcase', 'submit', 'admin'].forEach(v => {
+    ['showcase', 'submit', 'mygames', 'admin'].forEach(v => {
       document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
     });
     document.querySelectorAll('.nav-tab').forEach(tab => {
@@ -1076,6 +1193,7 @@
     if (viewName === 'showcase') startHeroAutoplay();
     else stopHeroAutoplay();
     if (viewName === 'submit') renderLivePreview();
+    if (viewName === 'mygames') renderMyGamesPanel();
     if (viewName === 'admin') renderAdminPanel();
   }
 
@@ -1091,6 +1209,7 @@
     renderHero(false);
     renderFilters();
     renderGamesGrid();
+    if (state.activeView === 'mygames') renderMyGamesPanel();
     if (state.activeView === 'admin') renderAdminPanel();
   }
 
@@ -1257,8 +1376,19 @@
 
     document.getElementById('resetFormBtn').addEventListener('click', resetSubmissionForm);
 
+    document.getElementById('submitInlineLoginBtn').addEventListener('click', handleGoogleLogin);
+    document.getElementById('cancelEditGameBtn').addEventListener('click', resetSubmissionForm);
+    document.getElementById('myGamesNewBtn').addEventListener('click', () => {
+      resetSubmissionForm();
+      setActiveView('submit');
+    });
+
     document.getElementById('submitGameForm').addEventListener('submit', async e => {
       e.preventDefault();
+      const existingGame = state.editingGameId
+        ? state.games.find(g => g.id === state.editingGameId)
+        : null;
+
       const urlVal = document.getElementById('subGameUrl').value.trim();
       if (state.submitSourceMode === 'url') {
         if (!urlVal) {
@@ -1271,7 +1401,7 @@
           return;
         }
       }
-      if (state.submitSourceMode === 'package' && !state.draftPackageKind) {
+      if (state.submitSourceMode === 'package' && !state.draftPackageKind && !(existingGame && existingGame.hasCloudPackage)) {
         showToast('Lütfen bir .zip paketi veya .html dosyası seçin.');
         return;
       }
@@ -1281,18 +1411,29 @@
 
       try {
         const draft = getDraftGameFromForm();
-        const gameId = 'oyun-' + Date.now();
-        let hasCloudPackage = false;
+        const gameId = existingGame ? existingGame.id : ('oyun-' + Date.now());
+        let hasCloudPackage = existingGame ? Boolean(existingGame.hasCloudPackage) : false;
+        let finalSourceType = draft.sourceType;
+        let finalGameUrl = draft.gameUrl;
+        let finalPackageFiles = draft.packageFiles;
 
-        if (draft.sourceType === 'zip' && draft._tempZipBuffer) {
-          showToast('Oyun paketi buluta yükleniyor...');
-          const b64 = await arrayBufferToBase64(draft._tempZipBuffer);
-          await db.ref(`packages/${gameId}`).set({ kind: 'zip', data: b64 });
-          hasCloudPackage = true;
-        } else if (draft.sourceType === 'file' && draft._tempHtmlContent) {
-          showToast('Oyun dosyası buluta yükleniyor...');
-          await db.ref(`packages/${gameId}`).set({ kind: 'html', data: draft._tempHtmlContent });
-          hasCloudPackage = true;
+        if (state.submitSourceMode === 'package' && state.draftPackageKind) {
+          if (draft.sourceType === 'zip' && draft._tempZipBuffer) {
+            showToast('Oyun paketi buluta yükleniyor...');
+            const b64 = await arrayBufferToBase64(draft._tempZipBuffer);
+            await db.ref(`packages/${gameId}`).set({ kind: 'zip', data: b64 });
+            hasCloudPackage = true;
+          } else if (draft.sourceType === 'file' && draft._tempHtmlContent) {
+            showToast('Oyun dosyası buluta yükleniyor...');
+            await db.ref(`packages/${gameId}`).set({ kind: 'html', data: draft._tempHtmlContent });
+            hasCloudPackage = true;
+          }
+        } else if (state.submitSourceMode === 'package' && existingGame) {
+          finalSourceType = existingGame.sourceType;
+          finalGameUrl = existingGame.gameUrl;
+          finalPackageFiles = existingGame.packageFiles || [];
+        } else if (state.submitSourceMode === 'url') {
+          hasCloudPackage = false;
         }
 
         const record = {
@@ -1312,18 +1453,26 @@
           hasBuiltInScoring: draft.hasBuiltInScoring,
           coverUrl: draft.coverUrl,
           fallbackSvgKey: draft.fallbackSvgKey,
-          sourceType: draft.sourceType,
-          gameUrl: draft.gameUrl,
-          packageFiles: draft.packageFiles,
+          sourceType: finalSourceType,
+          gameUrl: finalGameUrl,
+          packageFiles: finalPackageFiles,
           hasCloudPackage,
+          ownerUid: existingGame && existingGame.ownerUid ? existingGame.ownerUid : (state.currentUser ? state.currentUser.uid : ''),
+          ownerEmail: existingGame && existingGame.ownerEmail ? existingGame.ownerEmail : (state.currentUser ? (state.currentUser.email || '').toLowerCase() : ''),
+          feedback: '',
           status: 'pending',
-          featured: false,
-          createdAt: Date.now()
+          featured: existingGame ? Boolean(existingGame.featured) : false,
+          createdAt: existingGame ? (existingGame.createdAt || Date.now()) : Date.now(),
+          updatedAt: Date.now()
         };
 
         await db.ref(`games/${gameId}`).set(record);
         resetSubmissionForm();
-        showToast(`"${record.title}" hoca onay kuyruğuna gönderildi.`);
+        showToast(existingGame
+          ? `"${record.title}" güncellendi ve tekrar hoca onayına gönderildi.`
+          : `"${record.title}" hoca onay kuyruğuna gönderildi.`
+        );
+        if (existingGame) setActiveView('mygames');
       } catch (err) {
         showToast('Gönderim başarısız: ' + (err.message || 'Bağlantı hatası'));
       } finally {
