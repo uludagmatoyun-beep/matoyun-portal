@@ -571,9 +571,18 @@
 
   function sanitizeSourceForAudit(html) {
     let clean = String(html || '')
-      .replace(/data:[a-z0-9+/.-]+;base64,[A-Za-z0-9+/=]{100,}/gi, '[GÖRSEL_VEYA_SES_BASE64_TEMİZLENDİ]')
-      .replace(/<!--[\s\S]*?-->/g, '');
-    const MAX_LEN = 60000;
+      // 1. Büyük base64 görsel/ses verilerini temizle
+      .replace(/data:[a-z0-9+/.-]+;base64,[A-Za-z0-9+/=]{100,}/gi, '[GÖRSEL_VEYA_SES_TEMİZLENDİ]')
+      // 2. MatOyun'un enjekte ettiği ASSET_MAP yardımcı script'ini çıkar
+      .replace(/<script>\s*\(function\(\)\s*\{\s*function makeMemStorage[\s\S]*?<\/script>/gi, '')
+      // 3. CSS tasarım bloklarını çıkar (görsel çakışmaları zaten Layout Audit yakalıyor)
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '<!-- [CSS_STİLLERİ_TEMİZLENDİ] -->')
+      // 4. HTML yorumlarını ve fazla boşlukları temizle
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+
+    const MAX_LEN = 120000;
     if (clean.length > MAX_LEN) {
       clean = clean.slice(0, MAX_LEN) + '\n\n/* ... Kod çok uzun olduğu için devamı kısaltıldı ... */';
     }
