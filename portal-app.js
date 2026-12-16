@@ -46,6 +46,7 @@
     selectedGrade: 'all',
     selectedTerm: 'all',
     selectedTopic: 'all',
+    sortBy: 'newest',     
     adminStatusFilter: 'pending',
     submitSourceMode: 'package',
     draftCoverDataUrl: '',
@@ -119,6 +120,21 @@
     }, 3600);
   }
 
+  function recordGamePlay(game) {
+    if (!game || !game.id) return;
+    const id = String(game.id);
+    if (id.startsWith('draft-') || id.startsWith('admin-inspect-')) return;
+    if (game.status && game.status !== 'approved') return;
+
+    const sessionKey = `matoyun_played_${id}`;
+    try {
+      if (sessionStorage.getItem(sessionKey)) return;
+      sessionStorage.setItem(sessionKey, '1');
+    } catch (e) {}
+
+    db.ref(`games/${id}/plays`).transaction(cur => (Number(cur) || 0) + 1).catch(() => {});
+  } 
+   
   function showCustomDialog({
     title = 'İşlem Onayı',
     message = '',
@@ -434,7 +450,7 @@
     });
   }
 
-  function buildGameCardHtml(game, isPreview) {
+  function function buildGameCardHtml(game, isPreview, isPopular = false) {
     return `
       <article class="game-card">
         <div class="card-cover">
@@ -448,6 +464,7 @@
             <span class="tag-topic">${escapeHtml(game.topic || 'Matematik')}</span>
             ${game.outcome ? `<span class="tag-code">${escapeHtml(game.outcome)}</span>` : ''}
             ${game.term ? `<span class="tag-term">${escapeHtml(game.term)}</span>` : ''}
+            ${isPopular ? `<span class="tag-code" style="color:var(--accent); font-weight:700;">Popüler</span>` : ''}            
           </div>
           <h3 class="card-title">${escapeHtml(game.title || 'Adsız Oyun')}</h3>
           <p class="card-desc">${escapeHtml(game.description || 'Oyun açıklaması burada görünecek.')}</p>
@@ -513,7 +530,23 @@
       return;
     }
 
-    const sorted = [...approved].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
+        const topPlayedIds = new Set(
+      [...approved]
+        .filter(g => Number(g.plays || 0) >= 5)
+        .sort((a, b) => Number(b.plays || 0) - Number(a.plays || 0))
+        .slice(0, 3)
+        .map(g => g.id)
+    );
+
+    const sorted = [...approved].sort((a, b) => {
+      if (state.sortBy === 'popular') {
+        const diff = Number(b.plays || 0) - Number(a.plays || 0);
+        if (diff !== 0) return diff;
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      }
+      return (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
+    });
+
     const filtered = sorted.filter(g => {
       if (state.selectedTerm !== 'all' && (g.term || '2026-2027 Güz') !== state.selectedTerm) return false;
       if (state.selectedGrade !== 'all' && g.grade !== state.selectedGrade) return false;
@@ -547,7 +580,7 @@
       return;
     }
 
-    grid.innerHTML = filtered.map(g => buildGameCardHtml(g, false)).join('');
+    grid.innerHTML = filtered.map(g => buildGameCardHtml(g, false, topPlayedIds.has(g.id))).join('');
     grid.querySelectorAll('[data-play-id]').forEach(btn => {
       btn.addEventListener('click', () => openGameById(btn.dataset.playId));
     });
@@ -592,6 +625,7 @@
         <div class="guide-meta-item"><span>Ders Aşaması</span><strong>${escapeHtml(game.stage || 'Konu Pekiştirme')}</strong></div>
         <div class="guide-meta-item"><span>Uygulama Biçimi</span><strong>${escapeHtml(game.playMode || 'Bireysel / Akıllı Tahta')}</strong></div>
         <div class="guide-meta-item"><span>Önerilen Süre</span><strong>${escapeHtml(game.duration || '10-15 dk')}</strong></div>
+        <div class="guide-meta-item"><span>Oynanma Sayısı</span><strong>${Number(game.plays || 0)} kez</strong></div>        
       </div>
       <div class="guide-block"><div class="guide-block-label">Materyal Özeti</div><p class="guide-block-text">${escapeHtml(game.description)}</p></div>
       <div class="guide-block highlight"><div class="guide-block-label">Hedeflenen Kavram Yanılgısı</div><p class="guide-block-text">${escapeHtml(misconceptionText)}</p></div>
@@ -1037,6 +1071,7 @@
             <span class="status-pill status-${g.status}">${statusLabels[g.status] || g.status}</span>
             <span class="tag-topic">${escapeHtml(g.grade)}. Sınıf • ${escapeHtml(g.topic)}</span>
             <span class="tag-term">${escapeHtml(g.term || '2026-2027 Güz')}</span>
+            <span class="tag-code">${Number(g.plays || 0)} oynanma</span>            
           </div>
           <h3 style="margin:0 0 4px; font-size:1.02rem;">${escapeHtml(g.title)}</h3>
           <p style="margin:0; font-size:0.86rem; color:var(--text-secondary);">${escapeHtml(g.description)}</p>
@@ -1174,7 +1209,7 @@
           </div>
           <h3 style="margin:0 0 4px; font-size:1.02rem;">${escapeHtml(g.title)}</h3>
           <div style="font-size:0.84rem; color:var(--text-muted); margin-bottom:6px;">
-            Yapımcı: <strong>${escapeHtml(g.creator)}</strong> • Kaynak: <span style="font-family:var(--font-mono);">${escapeHtml(g.gameUrl || 'ZIP / HTML')}</span>
+            Yapımcı: <strong>${escapeHtml(g.creator)}</strong> • Oynanma: <strong>${Number(g.plays || 0)}</strong> • Kaynak: <span style="font-family:var(--font-mono);">${escapeHtml(g.gameUrl || 'ZIP / HTML')}</span>
           </div>
           <p style="margin:0; font-size:0.86rem; color:var(--text-secondary);">${escapeHtml(g.description)}</p>
         </div>
@@ -1346,11 +1381,13 @@
 
   function openGameById(id) {
     const game = state.games.find(g => g.id === id);
-    if (game) openGamePlayer(game);
+    if (game) openGamePlayer(game, { countPlay: true });
   }
 
-  async function openGamePlayer(game) {
+  async function openGamePlayer(game, options = {}) {
     state.activePlayerGame = game;
+    if (options.countPlay) recordGamePlay(game);
+
     const modal = document.getElementById('playerModal');
     const drawer = document.getElementById('classroomToolsDrawer');
     const toolsBtn = document.getElementById('playerToolsToggleBtn');
@@ -1365,7 +1402,7 @@
     const isRealGame = Boolean(game && game.id && !String(game.id).startsWith('draft-') && !String(game.id).startsWith('admin-inspect-'));
     const shareBtn = document.getElementById('playerShareBtn');
     const auditBtn = document.getElementById('playerAuditBtn');
-    if (auditBtn) auditBtn.classList.toggle('hidden', !isRealGame); 
+    if (auditBtn) auditBtn.classList.toggle('hidden', !isRealGame);
     if (shareBtn) shareBtn.classList.toggle('hidden', !isRealGame);
     if (isRealGame) {
       history.replaceState(null, '', `?oyun=${encodeURIComponent(game.id)}`);
@@ -1687,6 +1724,7 @@
           feedback: '',
           status: 'pending',
           featured: existingGame ? Boolean(existingGame.featured) : false,
+          plays: existingGame ? Number(existingGame.plays || 0) : 0, 
           createdAt: existingGame ? (existingGame.createdAt || Date.now()) : Date.now(),
           updatedAt: Date.now()
         };
@@ -1887,7 +1925,7 @@
         const targetId = new URLSearchParams(window.location.search).get('oyun');
         if (targetId) {
           const found = state.games.find(g => g.id === targetId && g.status === 'approved');
-          if (found) openGamePlayer(found);
+          if (found) openGamePlayer(found, { countPlay: true });
           else showToast('Bağlantıdaki oyun bulunamadı veya henüz yayında değil.');
         }
       }
