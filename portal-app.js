@@ -32,7 +32,7 @@
 
   const THEME_KEY = 'matoyun_portal_theme_v1';
   const HERO_ROTATE_MS = 6000;
-  const MAX_PACKAGE_BYTES = 4 * 1024 * 1024; // 4 MB
+  const MAX_PACKAGE_BYTES = 7 * 1024 * 1024; // 7 MB
   const AUDIT_REPORT_BASE = 'https://matoyun-rapor.uludagmatoyun.workers.dev/?id='; 
 
   const state = {
@@ -1582,7 +1582,7 @@
       const file = e.target.files[0];
       if (!file) return;
       if (file.size > MAX_PACKAGE_BYTES) {
-        showToast('Dosya boyutu 4 MB sınırını aşıyor. Daha büyük oyunlar için URL / Klasör Yolu seçeneğini kullanın.');
+        showToast('Dosya boyutu 7 MB sınırını aşıyor. Daha büyük oyunlar için URL / Klasör Yolu seçeneğini kullanın.');
         e.target.value = '';
         return;
       }
