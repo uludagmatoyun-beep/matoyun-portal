@@ -1784,7 +1784,7 @@ html, body {
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-height: 520px) {
   #playerModal {
     padding: 0;
   }
