@@ -147,6 +147,34 @@
       background: #0b1120;
       pointer-events: none;
     }
+
+    /* Video Oynatıcı Tam Ekran Düzeni */
+    #videoPlayerBox:fullscreen,
+    #videoPlayerBox:-webkit-full-screen,
+    #videoPlayerBox.is-pseudo-fs {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      max-width: none;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      z-index: 9999;
+      background: #070d19;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #videoPlayerBox:fullscreen .stage-16-9,
+    #videoPlayerBox:-webkit-full-screen .stage-16-9,
+    #videoPlayerBox.is-pseudo-fs .stage-16-9 {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      aspect-ratio: auto;
+    }
+    
   </style>
 </head>
 <body class="min-h-screen py-4 px-3 sm:px-6 flex flex-col items-center">
@@ -203,7 +231,7 @@
     </header>
 
     <!-- 16:9 VİDEO OYNATICI -->
-    <section class="bg-stagedark rounded-2xl overflow-hidden shadow-2xl border border-slate-800">
+    <section id="videoPlayerBox" class="bg-stagedark rounded-2xl overflow-hidden shadow-2xl border border-slate-800">
 
       <!-- 16:9 Sahne -->
       <div class="stage-16-9" id="videoStage">
@@ -662,10 +690,27 @@
             </button>
           </div>
 
-          <div class="text-xs font-mono text-slate-400">
-            <span id="timeCurrent" class="text-white font-semibold">00:00</span>
-            <span> / 00:48</span>
+          <div class="flex items-center gap-2.5">
+            <div class="text-xs font-mono text-slate-400">
+              <span id="timeCurrent" class="text-white font-semibold">00:00</span>
+              <span> / 00:48</span>
+            </div>
+            <button type="button" id="videoFullscreenBtn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors" title="Tam Ekran" aria-label="Tam Ekran">
+              <svg id="iconFsEnter" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <polyline points="9 21 3 21 3 15"></polyline>
+                <line x1="21" y1="3" x2="14" y2="10"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+              </svg>
+              <svg id="iconFsExit" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="4 14 10 14 10 20"></polyline>
+                <polyline points="20 10 14 10 14 4"></polyline>
+                <line x1="14" y1="10" x2="21" y2="3"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+              </svg>
+            </button>
           </div>
+
         </div>
       </div>
     </section>
@@ -1216,6 +1261,56 @@
         }, 2200);
       });
 
+      // YouTube Tarzı Video Tam Ekran Kontrolü
+      const playerBox = document.getElementById('videoPlayerBox');
+      const fsBtn = document.getElementById('videoFullscreenBtn');
+      const iconFsEnter = document.getElementById('iconFsEnter');
+      const iconFsExit = document.getElementById('iconFsExit');
+
+      function syncFullscreenUI() {
+        const isFs = Boolean(
+          document.fullscreenElement ||
+          document.webkitFullscreenElement ||
+          playerBox.classList.contains('is-pseudo-fs')
+        );
+        iconFsEnter.classList.toggle('hidden', isFs);
+        iconFsExit.classList.toggle('hidden', !isFs);
+        fsBtn.title = isFs ? 'Tam Ekrandan Çık' : 'Tam Ekran';
+        setTimeout(() => renderFrame(currentTime), 80);
+      }
+
+      fsBtn.addEventListener('click', async () => {
+        const activeFs = document.fullscreenElement || document.webkitFullscreenElement;
+        if (activeFs) {
+          try {
+            if (document.exitFullscreen) await document.exitFullscreen();
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          } catch (e) {}
+          try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
+          return;
+        }
+        if (playerBox.classList.contains('is-pseudo-fs')) {
+          playerBox.classList.remove('is-pseudo-fs');
+          syncFullscreenUI();
+          return;
+        }
+
+        const req = playerBox.requestFullscreen || playerBox.webkitRequestFullscreen;
+        if (req) {
+          try {
+            await req.call(playerBox);
+            try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (e) {}
+            return;
+          } catch (e) {}
+        }
+        // Desteklemeyen mobil tarayıcılar için yedek tam ekran
+        playerBox.classList.add('is-pseudo-fs');
+        syncFullscreenUI();
+      });
+
+      document.addEventListener('fullscreenchange', syncFullscreenUI);
+      document.addEventListener('webkitfullscreenchange', syncFullscreenUI);
+      
       window.onload = function () {
         renderFrame(0);
         updatePlayUI();
