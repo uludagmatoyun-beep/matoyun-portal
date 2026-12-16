@@ -1693,3 +1693,24 @@ html, body {
 .btn-danger-solid:hover {
   background: #b91c1c !important;
 }
+
+[data-theme="dark"] .custom-dialog-card {
+  background: #1e293b;
+  color: #f8fafc;
+  border-color: #334155;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="dark"] .custom-dialog-msg {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] #customDialogInput {
+  background: #0f172a;
+  color: #f8fafc;
+  border-color: #475569;
+}
+
+[data-theme="dark"] #customDialogInput::placeholder {
+  color: #94a3b8;
+}
