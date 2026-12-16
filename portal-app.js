@@ -122,7 +122,7 @@
   function showCustomDialog({
     title = 'İşlem Onayı',
     message = '',
-    mode = 'confirm', // 'confirm' | 'prompt'
+    mode = 'confirm',
     placeholder = '',
     confirmText = 'Onayla',
     cancelText = 'Vazgeç',
@@ -155,8 +155,16 @@
       modal.classList.remove('hidden');
       if (mode === 'prompt') setTimeout(() => inputEl.focus(), 50);
 
+      const onKeyDown = (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          cleanup(mode === 'prompt' ? null : false);
+        }
+      };
+
       const cleanup = (result) => {
         modal.classList.add('hidden');
+        document.removeEventListener('keydown', onKeyDown);
         confirmBtn.onclick = null;
         cancelBtn.onclick = null;
         closeBtn.onclick = null;
@@ -164,6 +172,7 @@
         resolve(result);
       };
 
+      document.addEventListener('keydown', onKeyDown);
       confirmBtn.onclick = () => cleanup(mode === 'prompt' ? inputEl.value.trim() : true);
       cancelBtn.onclick = () => cleanup(mode === 'prompt' ? null : false);
       closeBtn.onclick = () => cleanup(mode === 'prompt' ? null : false);
@@ -610,6 +619,7 @@
   async function copyAuditReportLink(game) {
     if (!game || !game.id) return;
     const url = getAuditReportUrl(game.id);
+    window.open(url, '_blank', 'noopener,noreferrer');
     try {
       await navigator.clipboard.writeText(url);
     } catch (e) {
@@ -620,7 +630,7 @@
       document.execCommand('copy');
       ta.remove();
     }
-    showToast('YZ Denetim Raporu linki kopyalandı! ChatGPT, Claude veya Gemini\'ye yapıştırabilirsiniz.');
+    showToast('YZ Denetim Raporu yeni sekmede açıldı ve linki panoya kopyalandı.');
   }
 
   function sanitizeSourceForAudit(html) {
@@ -1227,6 +1237,7 @@
             if (!ok) return;
             await db.ref(`games/${id}`).remove();
             await db.ref(`packages/${id}`).remove();
+            await db.ref(`audits/${id}`).remove(); 
             showToast(`"${target.title}" arşivden silindi.`);
           }
         } catch (err) {
@@ -1828,6 +1839,7 @@
 
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
+      if (!document.getElementById('customDialogModal').classList.contains('hidden')) return;
       if (!document.getElementById('uploadGuideModal').classList.contains('hidden')) closeUploadGuideModal();
       else if (!document.getElementById('shareModal').classList.contains('hidden')) closeShareModal();
       else if (!document.getElementById('guideModal').classList.contains('hidden')) closeGuideModal();
