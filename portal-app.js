@@ -766,7 +766,7 @@
   window.addEventListener('load', function(){ setTimeout(runLayoutAudit, 800); });
   setTimeout(runLayoutAudit, 1500);
 })();
-<\\/script>`;
+</script>`;
     return /<\/body>/i.test(html) ? html.replace(/<\/body>/i, script + '</body>') : (html + script);
   }
 
@@ -1507,6 +1507,11 @@
     });
 
     document.getElementById('termFilterSelect').addEventListener('change', e => {
+      state.selectedTerm = e.target.value;
+      renderFilters();
+      renderGamesGrid();
+    });
+
     const sortSelect = document.getElementById('sortFilterSelect');
     if (sortSelect) {
       sortSelect.addEventListener('change', e => {
