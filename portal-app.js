@@ -450,7 +450,7 @@
     });
   }
 
-  function function buildGameCardHtml(game, isPreview, isPopular = false) {
+  function buildGameCardHtml(game, isPreview, isPopular = false) {
     return `
       <article class="game-card">
         <div class="card-cover">
@@ -1507,6 +1507,14 @@
     });
 
     document.getElementById('termFilterSelect').addEventListener('change', e => {
+    const sortSelect = document.getElementById('sortFilterSelect');
+    if (sortSelect) {
+      sortSelect.addEventListener('change', e => {
+        state.sortBy = e.target.value;
+        renderGamesGrid();
+      });
+    }
+ 
       state.selectedTerm = e.target.value;
       renderFilters();
       renderGamesGrid();
@@ -1828,7 +1836,7 @@
     document.getElementById('guidePlayBtn').addEventListener('click', () => {
       const game = state.activeGuideGame;
       closeGuideModal();
-      if (game) openGamePlayer(game);
+      if (game) openGamePlayer(game, { countPlay: true });
     });
 
     document.getElementById('playerShareBtn').addEventListener('click', () => {
