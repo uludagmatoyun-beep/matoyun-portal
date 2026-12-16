@@ -216,6 +216,10 @@
               <line x1="3" y1="10" x2="21" y2="10"></line>
             </svg>
             <select id="termFilterSelect" class="archive-select" aria-label="Akademik Dönem Filtresi"></select>
+            <select id="sortFilterSelect" class="filter-select" aria-label="Sıralama">
+              <option value="newest">En Yeni</option>
+              <option value="popular">En Çok Oynanan</option>
+            </select>
           </div>
 
           <div class="grade-pills" id="gradeFilterContainer" role="group" aria-label="Sınıf Düzeyi Filtresi"></div>
@@ -759,7 +763,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <script src="./portal-data.js"></script>
-  <script src="./portal-app.js?v=13"></script>
+  <script src="./portal-app.js?v=14"></script>
   <div class="modal-backdrop hidden" id="customDialogModal">
     <div class="modal-card custom-dialog-card">
       <div class="custom-dialog-header">
