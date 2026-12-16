@@ -1792,9 +1792,9 @@
       btn.classList.toggle('active-toggle', willOpen);
     });
     document.getElementById('playerFullscreenBtn').addEventListener('click', () => {
-      const shell = document.getElementById('playerShell');
+      const target = document.getElementById('gameIframe');
       if (!document.fullscreenElement) {
-        shell.requestFullscreen().catch(() => showToast('Tarayıcı tam ekran iznini engelledi.'));
+        target.requestFullscreen().catch(() => showToast('Tarayıcı tam ekran iznini engelledi.'));
       } else {
         document.exitFullscreen().catch(() => {});
       }
