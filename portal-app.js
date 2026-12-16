@@ -1874,6 +1874,22 @@
 
     document.getElementById('openUploadGuideBtn').addEventListener('click', openUploadGuideModal);
     document.getElementById('uploadGuideCloseBtn').addEventListener('click', closeUploadGuideModal);
+    const guideFsBtn = document.getElementById('uploadGuideFullscreenBtn');
+    if (guideFsBtn) {
+      guideFsBtn.addEventListener('click', () => {
+        const box = document.getElementById('uploadGuideDialog');
+        if (!document.fullscreenElement) {
+          if (box && box.requestFullscreen) {
+            box.requestFullscreen().catch(() => window.open('./rehber-animasyon.html', '_blank', 'noopener'));
+          } else {
+            window.open('./rehber-animasyon.html', '_blank', 'noopener');
+          }
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+    }
+
     document.getElementById('uploadGuideModal').addEventListener('click', e => {
       if (e.target.id === 'uploadGuideModal') closeUploadGuideModal();
     });
