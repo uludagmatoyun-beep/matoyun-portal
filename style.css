@@ -1783,3 +1783,56 @@ html, body {
     min-height: 0;
   }
 }
+
+@media (max-width: 768px) {
+  #playerModal {
+    padding: 0;
+  }
+
+  .player-shell {
+    width: 100vw;
+    height: 100dvh;
+    max-width: 100vw;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: 0;
+  }
+
+  .player-bar {
+    padding: 8px 10px;
+    gap: 6px;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+
+  .player-bar .address-bar {
+    display: none;
+  }
+
+  .player-controls {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .player-controls::-webkit-scrollbar {
+    display: none;
+  }
+
+  #playerBackBtn span,
+  .player-controls .btn span {
+    display: none;
+  }
+
+  #playerBackBtn,
+  .player-controls .btn {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+}
