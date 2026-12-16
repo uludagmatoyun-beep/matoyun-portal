@@ -1519,11 +1519,6 @@
         renderGamesGrid();
       });
     }
- 
-      state.selectedTerm = e.target.value;
-      renderFilters();
-      renderGamesGrid();
-    });
 
     [
       'subTitle', 'subCreator', 'subGrade', 'subTerm', 'subTopic', 'subOutcome',
