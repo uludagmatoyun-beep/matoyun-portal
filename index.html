@@ -406,20 +406,20 @@
               </div>
 
               <div class="form-group full" id="subSourcePackageGroup">
-                <label class="form-label">Oyun ZIP Arşivi (.zip) veya Tek Dosya (.html) Seçin * (Maks. 4 MB)</label>
+                <label class="form-label">Oyun ZIP Arşivi (.zip) veya Tek Dosya (.html) Seçin * (Maks. 7 MB)</label>
                 <div class="file-drop">
                   <span class="file-drop-info" id="packageFileLabel">Henüz .zip veya .html dosyası seçilmedi</span>
                   <label class="btn btn-secondary btn-sm" for="subPackageFile">.zip / .html Seç</label>
                   <input type="file" id="subPackageFile" accept=".zip,.html,.htm,application/zip,application/x-zip-compressed" class="hidden" />
                 </div>
                 <div class="zip-manifest hidden" id="zipManifestPreview"></div>
-                <span class="form-hint">İçinde <code>index.html</code> bulunan saf HTML5/JS oyunlarını yükleyin. Claude/React (<code>.tsx</code>/<code>.jsx</code>) projeleri doğrudan çalışmaz; tek <code>index.html</code>'e dönüştürülmelidir. 4 MB üstü oyunlar için <strong>URL / Klasör Yolu</strong> sekmesini kullanın.</span>
+                <span class="form-hint">İçinde <code>index.html</code> bulunan saf HTML5/JS oyunlarını yükleyin. Claude/React (<code>.tsx</code>/<code>.jsx</code>) projeleri doğrudan çalışmaz; tek <code>index.html</code>'e dönüştürülmelidir. 7 MB üstü oyunlar için <strong>URL / Klasör Yolu</strong> sekmesini kullanın.</span>
               </div>
 
               <div class="form-group full hidden" id="subSourceUrlGroup">
                 <label class="form-label" for="subGameUrl">Oyun Yolu veya Adresi *</label>
                 <input class="form-control" id="subGameUrl" placeholder="https://... veya ./oyunlar/oyun-adi/index.html" />
-                <span class="form-hint">4 MB üstü oyunlar, <strong>Unity WebGL</strong> veya Construct/GDevelop projeleri için Netlify Drop (<code>.netlify.app</code>), GitHub Pages (<code>.github.io</code>) veya itch.io <code>embed-upload</code> bağlantınızı yapıştırın (.exe / .apk çalışmaz).</span>
+                <span class="form-hint">7 MB üstü oyunlar, <strong>Unity WebGL</strong> veya Construct/GDevelop projeleri için Netlify Drop (<code>.netlify.app</code>), GitHub Pages (<code>.github.io</code>) veya itch.io <code>embed-upload</code> bağlantınızı yapıştırın (.exe / .apk çalışmaz).</span>
               </div>
 
               <div class="form-group full" style="flex-direction: row; flex-wrap: wrap; gap: 10px; margin-top: 6px;">
@@ -742,7 +742,7 @@
       <div class="guide-head" style="margin-bottom: 10px;">
         <div>
           <span class="guide-kicker">Adım Adım Video Rehber</span>
-          <h2 class="guide-title" style="font-size: 1.05rem;">Oyun Nasıl Yüklenir? (4 MB / GitHub / itch.io / Claude)</h2>
+          <h2 class="guide-title" style="font-size: 1.05rem;">Oyun Nasıl Yüklenir? (7 MB / GitHub / itch.io / Claude)</h2>
         </div>
         <button class="icon-btn" id="uploadGuideCloseBtn" aria-label="Rehberi kapat" style="flex-shrink: 0;">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
