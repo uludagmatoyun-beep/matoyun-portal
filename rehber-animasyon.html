@@ -213,11 +213,11 @@
       <nav class="grid grid-cols-2 lg:grid-cols-4 gap-2" aria-label="Video Bölümleri">
         <button type="button" data-jump-chapter="0" class="chapter-tab flex items-center gap-2 px-3 py-2 rounded-xl border text-left text-xs font-semibold transition-all">
           <span class="w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-bold shrink-0 bg-blue-500/20 text-matsky">1</span>
-          <span class="truncate">4 MB Altı (.zip / .html)</span>
+          <span class="truncate">7 MB Altı (.zip / .html)</span>
         </button>
         <button type="button" data-jump-chapter="1" class="chapter-tab flex items-center gap-2 px-3 py-2 rounded-xl border text-left text-xs font-semibold transition-all">
           <span class="w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-bold shrink-0 bg-amber-500/20 text-amber-300">2</span>
-          <span class="truncate">4 MB Üstü &amp; GitHub/Netlify</span>
+          <span class="truncate">7 MB Üstü &amp; GitHub/Netlify</span>
         </button>
         <button type="button" data-jump-chapter="2" class="chapter-tab flex items-center gap-2 px-3 py-2 rounded-xl border text-left text-xs font-semibold transition-all">
           <span class="w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-bold shrink-0 bg-rose-500/20 text-rose-300">3</span>
@@ -240,12 +240,12 @@
         <div class="absolute top-3 left-3 sm:top-4 sm:left-4 z-30">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/85 border border-slate-700/80 text-[10px] sm:text-xs font-bold text-matsky backdrop-blur">
             <span class="w-2 h-2 rounded-full bg-matsky"></span>
-            <span id="stageChapterTitle">Bölüm 1 / 4 • 4 MB Altı Oyunlar (.zip / .html)</span>
+            <span id="stageChapterTitle">Bölüm 1 / 4 • 7 MB Altı Oyunlar (.zip / .html)</span>
           </span>
         </div>
 
         <!-- ================================================================
-             BÖLÜM 1 (0s - 11s): 4 MB ALTI OYUNLAR
+             BÖLÜM 1 (0s - 11s): 7 MB ALTI OYUNLAR
              ================================================================ -->
         <div id="scene1" class="scene-layer opacity-100">
           <div class="w-full max-w-[90%] bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden text-slate-900">
@@ -283,7 +283,7 @@
               <!-- Sağ: Bırakma Alanı ve Butonlar -->
               <div class="col-span-8 space-y-2.5 sm:space-y-3">
                 <div class="flex items-center justify-between">
-                  <span class="text-[10px] sm:text-xs font-bold text-slate-700">Oyun Paketi (Maks. 4 MB)</span>
+                  <span class="text-[10px] sm:text-xs font-bold text-slate-700">Oyun Paketi (Maks. 7 MB)</span>
                   <span class="text-[9px] sm:text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-matblue border border-blue-200">ZIP / HTML Modu</span>
                 </div>
 
@@ -359,7 +359,7 @@
         </div>
 
         <!-- ================================================================
-             BÖLÜM 2 (11s - 23s): 4 MB ÜSTÜ & GITHUB PAGES / NETLIFY
+             BÖLÜM 2 (11s - 23s): 7 MB ÜSTÜ & GITHUB PAGES / NETLIFY
              ================================================================ -->
         <div id="scene2" class="scene-layer opacity-0 pointer-events-none">
 
@@ -756,8 +756,8 @@
 
       const TOTAL_DURATION = 48.0;
       const CHAPTERS = [
-        { start: 0,  end: 11, short: 'Bölüm 1 / 4', title: 'Bölüm 1 / 4 • 4 MB Altı Oyunlar (.zip / .html)' },
-        { start: 11, end: 23, short: 'Bölüm 2 / 4', title: 'Bölüm 2 / 4 • 4 MB Üstü & GitHub Pages / Netlify' },
+        { start: 0,  end: 11, short: 'Bölüm 1 / 4', title: 'Bölüm 1 / 4 • 7 MB Altı Oyunlar (.zip / .html)' },
+        { start: 11, end: 23, short: 'Bölüm 2 / 4', title: 'Bölüm 2 / 4 • 7 MB Üstü & GitHub Pages / Netlify' },
         { start: 23, end: 36, short: 'Bölüm 3 / 4', title: 'Bölüm 3 / 4 • itch.io Oyunları (Embed Linki Alma)' },
         { start: 36, end: 48, short: 'Bölüm 4 / 4', title: 'Bölüm 4 / 4 • Claude / React Siyah Ekran Çözümü' }
       ];
@@ -926,7 +926,7 @@
         els.draggedGhost.classList.add('hidden');
 
         // ====================================================================
-        // BÖLÜM 1 (0s - 11s): 4 MB Altı Oyunlar
+        // BÖLÜM 1 (0s - 11s): 7 MB Altı Oyunlar
         // ====================================================================
         if (chIdx === 0) {
           const dropped = t >= 3.4;
@@ -959,7 +959,7 @@
 
           if (t < 1.2) {
             moveCursorBetween(ptStart, ptFile, t / 1.2, false);
-            els.subtitleText.textContent = '4 MB altındaki saf HTML5 veya ZIP oyunlarınızı doğrudan portala yükleyebilirsiniz.';
+            els.subtitleText.textContent = '7 MB altındaki saf HTML5 veya ZIP oyunlarınızı doğrudan portala yükleyebilirsiniz.';
           } else if (t < 3.4) {
             const pos = moveCursorBetween(ptFile, ptDrop, (t - 1.2) / 2.2, false);
             setGhostPx(pos.x, pos.y, 'kesir-oyunu.zip (1.8 MB)');
@@ -979,7 +979,7 @@
         }
 
         // ====================================================================
-        // BÖLÜM 2 (11s - 23s): 4 MB Üstü & GitHub Pages / Netlify
+        // BÖLÜM 2 (11s - 23s): 7 MB Üstü & GitHub Pages / Netlify
         // ====================================================================
         if (chIdx === 1) {
           const lt = t - 11; // 0..12s
@@ -999,7 +999,7 @@
               els.s2UploadText.textContent = 'Klasör sürükleniyor...';
               els.s2LinkRow.style.opacity = '0.3';
               els.s2CopyBtn.textContent = 'Kopyala';
-              els.subtitleText.textContent = '4 MB üstü oyunları ücretsiz Netlify Drop veya GitHub Pages ekranına sürükleyin.';
+              els.subtitleText.textContent = '7 MB üstü oyunları ücretsiz Netlify Drop veya GitHub Pages ekranına sürükleyin.';
             } else if (lt < 4.5) {
               const p = easeInOut((lt - 2.0) / 2.2);
               els.s2UploadBar.style.width = `${Math.round(p * 100)}%`;
