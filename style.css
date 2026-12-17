@@ -1836,3 +1836,19 @@ html, body {
     flex-shrink: 0;
   }
 }
+
+/* Sayfa kısa olduğunda footer'ı her zaman tabana sabitle */
+body {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.main-content {
+  flex: 1 0 auto;
+  width: 100%;
+}
+
+.site-footer {
+  margin-top: auto;
+}
