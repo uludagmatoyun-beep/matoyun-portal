@@ -822,7 +822,7 @@
   }
 
   function openUploadGuideModal() {
-    document.getElementById('uploadGuideIframe').src = './rehber-animasyon.html';
+    document.getElementById('uploadGuideIframe').src = './rehber-animasyon.html?v=2';
     document.getElementById('uploadGuideModal').classList.remove('hidden');
   }
 
