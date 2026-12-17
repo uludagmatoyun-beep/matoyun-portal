@@ -31,6 +31,7 @@
   const googleProvider = new firebase.auth.GoogleAuthProvider();
 
   const THEME_KEY = 'matoyun_portal_theme_v1';
+  const LIKED_GAMES_KEY = 'matoyun_liked_games_v1'; 
   const HERO_ROTATE_MS = 6000;
   const MAX_PACKAGE_BYTES = 7 * 1024 * 1024; // 7 MB
   const AUDIT_REPORT_BASE = 'https://matoyun-rapor.uludagmatoyun.workers.dev/?id='; 
@@ -133,6 +134,35 @@
     } catch (e) {}
 
     db.ref(`games/${id}/plays`).transaction(cur => (Number(cur) || 0) + 1).catch(() => {});
+  } 
+
+  function getLikedGamesMap() {
+    try {
+      return JSON.parse(localStorage.getItem(LIKED_GAMES_KEY) || '{}') || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function isGameLiked(gameId) {
+    return Boolean(getLikedGamesMap()[gameId]);
+  }
+
+  function toggleGameLike(gameId) {
+    if (!gameId) return;
+    const map = getLikedGamesMap();
+    const willLike = !map[gameId];
+    if (willLike) map[gameId] = true;
+    else delete map[gameId];
+
+    try {
+      localStorage.setItem(LIKED_GAMES_KEY, JSON.stringify(map));
+    } catch (e) {}
+
+    db.ref(`games/${gameId}/likes`).transaction(cur => {
+      const next = (Number(cur) || 0) + (willLike ? 1 : -1);
+      return next < 0 ? 0 : next;
+    }).catch(() => showToast('Beğeni kaydedilemedi.'));
   } 
    
   function showCustomDialog({
@@ -451,6 +481,7 @@
   }
 
   function buildGameCardHtml(game, isPreview, isPopular = false) {
+    const liked = !isPreview && isGameLiked(game.id); 
     return `
       <article class="game-card">
         <div class="card-cover">
@@ -483,6 +514,12 @@
               <span>${escapeHtml(game.creator || 'Öğrenci Yapımı')}</span>
             </div>
             <div class="card-actions">
+              <button class="icon-btn icon-btn-sm like-btn ${liked ? 'is-liked' : ''}" ${isPreview ? 'type="button" disabled' : `data-like-id="${escapeHtml(game.id)}"`} title="Faydalı Buldum / Beğen" aria-label="Beğen">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="${liked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                </svg>
+                <span>${Number(game.likes || 0)}</span>
+              </button>
               <button class="icon-btn icon-btn-sm" ${isPreview ? 'type="button" disabled' : `data-guide-id="${escapeHtml(game.id)}"`} title="Öğretmen Kılavuzu" aria-label="Öğretmen Kılavuzu">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
@@ -596,6 +633,9 @@
     grid.querySelectorAll('[data-share-id]').forEach(btn => {
       btn.addEventListener('click', () => openShareById(btn.dataset.shareId));
     });
+    grid.querySelectorAll('[data-like-id]').forEach(btn => {
+      btn.addEventListener('click', () => toggleGameLike(btn.dataset.likeId));
+    }); 
   }
 
   /* ------------------------------------------------------------------------
@@ -1738,7 +1778,8 @@
           feedback: '',
           status: 'pending',
           featured: existingGame ? Boolean(existingGame.featured) : false,
-          plays: existingGame ? Number(existingGame.plays || 0) : 0, 
+          plays: existingGame ? Number(existingGame.plays || 0) : 0,
+          likes: existingGame ? Number(existingGame.likes || 0) : 0, 
           createdAt: existingGame ? (existingGame.createdAt || Date.now()) : Date.now(),
           updatedAt: Date.now()
         };
