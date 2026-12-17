@@ -458,13 +458,19 @@
           <div class="card-badges">
             <span class="grade-badge">${escapeHtml(game.grade)}. Sınıf</span>
           </div>
+          ${isPopular ? `
+            <span class="popular-badge">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
+              <span>Popüler</span>
+            </span>` : ''}
         </div>
         <div class="card-body">
           <div class="card-tags">
             <span class="tag-topic">${escapeHtml(game.topic || 'Matematik')}</span>
             ${game.outcome ? `<span class="tag-code">${escapeHtml(game.outcome)}</span>` : ''}
             ${game.term ? `<span class="tag-term">${escapeHtml(game.term)}</span>` : ''}
-            ${isPopular ? `<span class="tag-code" style="color:var(--accent); font-weight:700;">Popüler</span>` : ''}            
           </div>
           <h3 class="card-title">${escapeHtml(game.title || 'Adsız Oyun')}</h3>
           <p class="card-desc">${escapeHtml(game.description || 'Oyun açıklaması burada görünecek.')}</p>
