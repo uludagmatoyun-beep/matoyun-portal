@@ -7,7 +7,7 @@
   "launch_handler": {
     "client_mode": ["focus-existing", "auto"]
   },
-  "background_color": "#0f172a"
+  "background_color": "#0f172a",
   "theme_color": "#2563eb",
   "icons": [
     {
