@@ -4,7 +4,10 @@
   "description": "İlköğretim Matematik Öğretmenliği Bölüm Oyun Arşivi",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#0f172a",
+  "launch_handler": {
+    "client_mode": ["focus-existing", "auto"]
+  },
+  "background_color": "#0f172a"
   "theme_color": "#2563eb",
   "icons": [
     {
