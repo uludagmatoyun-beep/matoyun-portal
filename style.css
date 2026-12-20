@@ -2022,3 +2022,35 @@ body {
     font-size: 0.9rem;
   }
 }
+
+/* Masaüstünde rozet çıksa bile üst menüyü tek satırda tut */
+@media (min-width: 1025px) {
+  .header-inner {
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+
+  .brand {
+    min-width: 0;
+  }
+
+  .nav-tab {
+    padding: 8px 11px;
+    font-size: 0.85rem;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  #userEmailLabel {
+    max-width: 145px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.82rem;
+  }
+
+  .header-actions {
+    gap: 8px;
+    flex-shrink: 0;
+  }
+}
