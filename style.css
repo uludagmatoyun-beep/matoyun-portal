@@ -1887,3 +1887,23 @@ body {
   border-color: rgba(225, 29, 72, 0.35);
   background: rgba(225, 29, 72, 0.08);
 }
+
+/* Dar ekran ve mobilde üst menü kenar boşluğu ve satır aralığı */
+@media (max-width: 1100px) {
+  header,
+  .topbar,
+  .header-inner {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+
+  header > div,
+  .header-inner {
+    row-gap: 10px !important;
+    column-gap: 12px !important;
+  }
+
+  #brandHomeBtn {
+    gap: 12px !important;
+  }
+}
