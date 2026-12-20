@@ -1888,22 +1888,35 @@ body {
   background: rgba(225, 29, 72, 0.08);
 }
 
-/* Dar ekran ve mobilde üst menü kenar boşluğu ve satır aralığı */
+/* Dar ekran ve mobilde üst menü tek satır ve dengeli kenar boşluğu */
 @media (max-width: 1100px) {
   header,
-  .topbar,
-  .header-inner {
-    padding-left: 16px !important;
-    padding-right: 16px !important;
+  .topbar {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
   }
 
-  header > div,
   .header-inner {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
     row-gap: 10px !important;
-    column-gap: 12px !important;
+    column-gap: 8px !important;
   }
 
   #brandHomeBtn {
-    gap: 12px !important;
+    gap: 10px !important;
+  }
+}
+
+/* Mobil ekranlarda logo ve butonların tek satırda kalması için ince ayar */
+@media (max-width: 480px) {
+  #brandHomeBtn {
+    font-size: 0.95rem !important;
+  }
+
+  header button,
+  header .btn {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
   }
 }
