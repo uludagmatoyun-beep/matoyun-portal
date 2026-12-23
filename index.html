@@ -102,15 +102,34 @@
     <div class="container header-inner">
       <a href="#vitrin" class="brand" id="brandHomeBtn">
         <div class="brand-mark" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <defs>
+              <!-- Gemini Tarzı Degradeler -->
+                <linearGradient id="geminiBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#38bdf8" />
+                  <stop offset="100%" stop-color="#2563eb" />
+                </linearGradient>
+                <linearGradient id="geminiPurple" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#a855f7" />
+                  <stop offset="100%" stop-color="#7c3aed" />
+                </linearGradient>
+                <linearGradient id="geminiPink" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#f43f5e" />
+                  <stop offset="100%" stop-color="#db2777" />
+                </linearGradient>
+                <linearGradient id="geminiCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#22d3ee" />
+                  <stop offset="100%" stop-color="#0d9488" />
+                </linearGradient>
+              </defs>
             <!-- Sol Üst: Mavi -->
-            <rect x="3" y="3" width="7" height="7" rx="2" stroke="#2563eb" />
-            <!-- Sağ Üst: Kırmızı -->
-            <rect x="14" y="3" width="7" height="7" rx="2" stroke="#ef4444" />
-            <!-- Sol Alt: Sarı / Turuncu -->
-            <rect x="3" y="14" width="7" height="7" rx="2" stroke="#f59e0b" />
-            <!-- Sağ Alt Artı (+): Yeşil -->
-            <path d="M17.5 14v7M14 17.5h7" stroke="#10b981" />
+            <rect x="3" y="3" width="7" height="7" rx="2" stroke="url(#geminiBlue)" />
+            <!-- Sağ Üst: Mor -->
+            <rect x="14" y="3" width="7" height="7" rx="2" stroke="url(#geminiPurple)" />
+            <!-- Sol Alt: Pembe/Macenta -->
+            <rect x="3" y="14" width="7" height="7" rx="2" stroke="url(#geminiPink)" />
+            <!-- Sağ Alt Artı (+): Turkuaz/Zümrüt -->
+            <path d="M17.5 14v7M14 17.5h7" stroke="url(#geminiCyan)" />
           </svg>
         </div>
         <div>
