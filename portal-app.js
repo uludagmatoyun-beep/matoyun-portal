@@ -349,75 +349,107 @@
     const current = ordered[state.heroIndex];
     const hasMultiple = ordered.length > 1;
 
-    container.innerHTML = `
-      <article class="hero-card" id="heroCardEl">
-        <div class="hero-media">${renderCoverMarkup(current)}</div>
-        <div class="hero-body">
-          <div class="hero-kicker">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-            </svg>
-            <span>Öne Çıkan Bölüm Oyunu • ${escapeHtml(current.term || '2026-2027 Güz')}</span>
+    const buildContentHtml = (item) => `
+      <div class="hero-kicker">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+        <span>Öne Çıkan Bölüm Oyunu • ${escapeHtml(item.term || '2026-2027 Güz')}</span>
+      </div>
+      <h1 class="hero-title">${escapeHtml(item.title)}</h1>
+      <p class="hero-desc">${escapeHtml(item.description)}</p>
+      <div class="hero-meta">
+        <span class="hero-pill">${escapeHtml(item.grade)}. Sınıf</span>
+        <span class="hero-pill">${escapeHtml(item.topic)}</span>
+        ${item.outcome ? `<span class="hero-pill" style="font-family:var(--font-mono);">${escapeHtml(item.outcome)}</span>` : ''}
+        <span class="hero-pill">Yapımcı: ${escapeHtml(item.creator)}</span>
+      </div>
+      <div class="hero-actions">
+        <button class="btn btn-hero-play" data-play-id="${escapeHtml(item.id)}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+          <span>Hemen Oyna</span>
+        </button>
+        <button class="btn btn-hero-ghost" data-guide-id="${escapeHtml(item.id)}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          <span>Öğretmen Kılavuzu</span>
+        </button>
+      </div>`;
+
+    const existingCard = document.getElementById('heroCardEl');
+    const canUpdateInPlace = existingCard && Number(existingCard.dataset.heroCount) === ordered.length;
+
+    if (canUpdateInPlace) {
+      const mediaEl = document.getElementById('heroMediaEl');
+      const contentEl = document.getElementById('heroContentEl');
+
+      mediaEl.innerHTML = renderCoverMarkup(current);
+      contentEl.innerHTML = buildContentHtml(current);
+
+      // Görsel ve metin geçiş animasyonunu yumuşakça tetikle
+      mediaEl.classList.remove('hero-anim');
+      contentEl.classList.remove('hero-anim');
+      void mediaEl.offsetWidth;
+      mediaEl.classList.add('hero-anim');
+      contentEl.classList.add('hero-anim');
+
+      // Noktaları silmeden sadece aktif sınıfını kaydır
+      existingCard.querySelectorAll('.hero-dot').forEach((dot, i) => {
+        dot.classList.toggle('active', i === state.heroIndex);
+      });
+    } else {
+      container.innerHTML = `
+        <article class="hero-card" id="heroCardEl" data-hero-count="${ordered.length}">
+          <div class="hero-media hero-anim" id="heroMediaEl">${renderCoverMarkup(current)}</div>
+          <div class="hero-body">
+            <div class="hero-content hero-anim" id="heroContentEl" style="display:flex; flex-direction:column; gap:inherit;">
+              ${buildContentHtml(current)}
+            </div>
+            ${hasMultiple ? `
+              <div class="hero-carousel-nav">
+                <button type="button" class="hero-nav-btn" id="heroPrevBtn" aria-label="Önceki oyun">‹</button>
+                <div class="hero-dots">
+                  ${ordered.map((g, i) => `
+                    <button type="button" class="hero-dot ${i === state.heroIndex ? 'active' : ''}" data-hero-idx="${i}" aria-label="${escapeHtml(g.title)}"></button>
+                  `).join('')}
+                </div>
+                <button type="button" class="hero-nav-btn" id="heroNextBtn" aria-label="Sonraki oyun">›</button>
+              </div>` : ''}
           </div>
-          <h1 class="hero-title">${escapeHtml(current.title)}</h1>
-          <p class="hero-desc">${escapeHtml(current.description)}</p>
-          <div class="hero-meta">
-            <span class="hero-pill">${escapeHtml(current.grade)}. Sınıf</span>
-            <span class="hero-pill">${escapeHtml(current.topic)}</span>
-            ${current.outcome ? `<span class="hero-pill" style="font-family:var(--font-mono);">${escapeHtml(current.outcome)}</span>` : ''}
-            <span class="hero-pill">Yapımcı: ${escapeHtml(current.creator)}</span>
-          </div>
-          <div class="hero-actions">
-            <button class="btn btn-hero-play" data-play-id="${escapeHtml(current.id)}">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-              <span>Hemen Oyna</span>
-            </button>
-            <button class="btn btn-hero-ghost" data-guide-id="${escapeHtml(current.id)}">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-              </svg>
-              <span>Öğretmen Kılavuzu</span>
-            </button>
-          </div>
-          ${hasMultiple ? `
-            <div class="hero-carousel-nav">
-              <button type="button" class="hero-nav-btn" id="heroPrevBtn" aria-label="Önceki oyun">‹</button>
-              <div class="hero-dots">
-                ${ordered.map((g, i) => `
-                  <button type="button" class="hero-dot ${i === state.heroIndex ? 'active' : ''}" data-hero-idx="${i}" aria-label="${escapeHtml(g.title)}"></button>
-                `).join('')}
-              </div>
-              <button type="button" class="hero-nav-btn" id="heroNextBtn" aria-label="Sonraki oyun">›</button>
-            </div>` : ''}
-        </div>
-      </article>`;
+        </article>`;
+
+      if (hasMultiple) {
+        const heroCardEl = document.getElementById('heroCardEl');
+        heroCardEl.addEventListener('mouseenter', stopHeroAutoplay);
+        heroCardEl.addEventListener('mouseleave', startHeroAutoplay);
+
+        document.getElementById('heroPrevBtn').addEventListener('click', () => {
+          const len = getApprovedGames().length;
+          if (len <= 1) return;
+          state.heroIndex = (state.heroIndex - 1 + len) % len;
+          renderHero(false);
+        });
+        document.getElementById('heroNextBtn').addEventListener('click', () => {
+          const len = getApprovedGames().length;
+          if (len <= 1) return;
+          state.heroIndex = (state.heroIndex + 1) % len;
+          renderHero(false);
+        });
+        container.querySelectorAll('[data-hero-idx]').forEach(dot => {
+          dot.addEventListener('click', () => {
+            state.heroIndex = Number(dot.dataset.heroIdx);
+            renderHero(false);
+          });
+        });
+      }
+    }
 
     const playBtn = container.querySelector('[data-play-id]');
     if (playBtn) playBtn.addEventListener('click', () => openGameById(current.id));
     const guideBtn = container.querySelector('[data-guide-id]');
     if (guideBtn) guideBtn.addEventListener('click', () => openGuideById(current.id));
-
-    if (hasMultiple) {
-      const heroCardEl = document.getElementById('heroCardEl');
-      heroCardEl.addEventListener('mouseenter', stopHeroAutoplay);
-      heroCardEl.addEventListener('mouseleave', startHeroAutoplay);
-
-      document.getElementById('heroPrevBtn').addEventListener('click', () => {
-        state.heroIndex = (state.heroIndex - 1 + ordered.length) % ordered.length;
-        renderHero(false);
-      });
-      document.getElementById('heroNextBtn').addEventListener('click', () => {
-        state.heroIndex = (state.heroIndex + 1) % ordered.length;
-        renderHero(false);
-      });
-      container.querySelectorAll('[data-hero-idx]').forEach(dot => {
-        dot.addEventListener('click', () => {
-          state.heroIndex = Number(dot.dataset.heroIdx);
-          renderHero(false);
-        });
-      });
-    }
 
     if (!keepTimer) startHeroAutoplay();
   }
