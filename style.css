@@ -2168,3 +2168,14 @@ body,
 .site-footer {
   transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
 }
+
+.hero-dot {
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease, transform 0.25s ease;
+}
+
+.hero-media.hero-anim {
+  animation: heroMediaIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-content.hero-anim {
+  animation: heroBodyIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
