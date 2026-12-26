@@ -2065,3 +2065,106 @@ body {
   background: #0f172a !important;
   border-color: #334155;
 }
+
+/* ==========================================================================
+   MİKRO ETKİLEŞİMLER VE YUMUŞAK GEÇİŞLER
+   ========================================================================== */
+
+/* 1. Öne Çıkanlar (Hero) Panelleri Arası Geçiş */
+@keyframes heroMediaIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes heroBodyIn {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.hero-card .hero-media {
+  animation: heroMediaIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-card .hero-body {
+  animation: heroBodyIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-media img {
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-card:hover .hero-media img {
+  transform: scale(1.03);
+}
+
+/* 2. Sekmeler Arası Geçiş (Vitrin / Oyun Gönder / Oyunlarım / Panel) */
+@keyframes viewFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+main > section:not(.hidden) {
+  animation: viewFadeIn 0.28s ease-out both;
+}
+
+/* 3. Oyun Kartları Kapak Yakınlaşma ve Buton Tıklama Hissi */
+.card-cover img {
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.game-card:hover .card-cover img {
+  transform: scale(1.05);
+}
+
+.btn:active,
+.icon-btn:active,
+.hero-nav-btn:active,
+.filter-pill:active,
+.topic-chip:active {
+  transform: scale(0.96);
+}
+
+/* 4. Modalların Yumuşak Açılması */
+@keyframes modalPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.guide-overlay:not(.hidden) .guide-dialog,
+#customDialogModal:not(.hidden) .custom-dialog-card {
+  animation: modalPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 5. Açık / Koyu Tema Yumuşak Renk Geçişi */
+body,
+.site-header,
+.filter-panel,
+.game-card,
+.panel-card,
+.site-footer {
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
