@@ -17,7 +17,7 @@
   <meta property="og:description" content="5–8. sınıf MEB kazanımlarına uygun, akıllı tahta uyumlu ücretsiz matematik oyunları." />
   <meta property="og:image" content="https://matoyun.com.tr/og-kapak.png" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="stylesheet" href="style.css?v=23">
+  <link rel="stylesheet" href="style.css?v=24">
   <style>
     #pagePreloader {
       position: fixed;
@@ -602,35 +602,7 @@
         </div>
 
         <div class="player-controls">
-          <button class="btn btn-outline btn-sm" id="playerGuideBtn" title="Öğretmen Kılavuzu ve Kazanım Kartını aç">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-            </svg>
-            <span>Kılavuz</span>
-          </button>
-
-          <button class="btn btn-outline btn-sm" id="playerShareBtn" title="Oyun linkini ve akıllı tahta QR kodunu göster">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="7" height="7"></rect>
-              <rect x="14" y="3" width="7" height="7"></rect>
-              <rect x="3" y="14" width="7" height="7"></rect>
-              <path d="M14 14h3v3h-3zM20 14v3h-3M14 20h6"></path>
-            </svg>
-            <span>QR / Paylaş</span>
-          </button>
-
-          <button class="btn btn-outline btn-sm hidden" id="playerAuditBtn" title="Yapay zeka denetim raporu linkini kopyala">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-              <polyline points="14 2 14 8 20 8"></polyline>
-              <line x1="16" y1="13" x2="8" y2="13"></line>
-              <line x1="16" y1="17" x2="8" y2="17"></line>
-            </svg>
-            <span>YZ Raporu</span>
-          </button>
-          
-          <button class="btn btn-outline btn-sm" id="playerToolsToggleBtn" title="İsteğe bağlı Takım Skorbordu ve Geri Sayım Sayacını aç / kapat">
+          <button class="btn btn-outline btn-sm" id="playerToolsToggleBtn" title="Skorbord ve Sınıf Sayacı">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="13" r="8"></circle>
               <path d="M12 9v4l2 2"></path>
@@ -639,32 +611,15 @@
             <span>Sınıf Araçları</span>
           </button>
 
-          <button class="btn btn-outline btn-sm" id="playerScratchpadBtn" title="Oyun üzerinde işlem yapmak için şeffaf karalama tahtasını aç / kapat">
+          <button class="btn btn-outline btn-sm" id="playerScratchpadBtn" title="Oyun üzerinde işlem yapmak için karalama tahtası">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 20h9"></path>
               <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
             </svg>
             <span>Karalama</span>
           </button>
-          
-          <button class="btn btn-outline btn-sm" id="playerRestartBtn" title="Oyunu yeniden başlat">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="23 4 23 10 17 10"></polyline>
-              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-            </svg>
-            <span>Yeniden Başlat</span>
-          </button>
 
-          <button class="btn btn-outline btn-sm" id="playerMinimalToggleBtn" title="Üst çubuğu gizle ve ekranı genişlet">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="2"></rect>
-              <line x1="3" y1="9" x2="21" y2="9"></line>
-              <polyline points="9 15 12 12 15 15"></polyline>
-            </svg>
-            <span>Sade Görünüm</span>
-          </button>
-          
-          <button class="btn btn-primary btn-sm" id="playerFullscreenBtn" title="Tam ekran aç / kapat">
+          <button class="btn btn-primary btn-sm" id="playerFullscreenBtn" title="Tam Ekran">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="15 3 21 3 21 9"></polyline>
               <polyline points="9 21 3 21 3 15"></polyline>
@@ -673,8 +628,67 @@
             </svg>
             <span id="fullscreenBtnLabel">Tam Ekran</span>
           </button>
+
+          <div class="player-more-wrap">
+            <button type="button" class="btn btn-outline btn-sm" id="playerMoreBtn" aria-haspopup="true" aria-expanded="false" title="Diğer Seçenekler">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="5" r="1.5"></circle>
+                <circle cx="12" cy="12" r="1.5"></circle>
+                <circle cx="12" cy="19" r="1.5"></circle>
+              </svg>
+              <span>Diğer</span>
+            </button>
+
+            <div class="player-more-menu hidden" id="playerMoreMenu" role="menu">
+              <button type="button" class="player-more-item" id="playerGuideBtn" role="menuitem">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                </svg>
+                <span>Öğretmen Kılavuzu</span>
+              </button>
+
+              <button type="button" class="player-more-item" id="playerShareBtn" role="menuitem">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="7" height="7"></rect>
+                  <rect x="14" y="3" width="7" height="7"></rect>
+                  <rect x="3" y="14" width="7" height="7"></rect>
+                  <path d="M14 14h3v3h-3zM20 14v3h-3M14 20h6"></path>
+                </svg>
+                <span>QR / Paylaş</span>
+              </button>
+
+              <button type="button" class="player-more-item" id="playerAuditBtn" role="menuitem">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+                <span>YZ Raporu</span>
+              </button>
+
+              <div class="player-more-divider"></div>
+
+              <button type="button" class="player-more-item" id="playerRestartBtn" role="menuitem">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                </svg>
+                <span>Yeniden Başlat</span>
+              </button>
+
+              <button type="button" class="player-more-item" id="playerMinimalToggleBtn" role="menuitem">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                  <line x1="3" y1="9" x2="21" y2="9"></line>
+                  <polyline points="9 15 12 12 15 15"></polyline>
+                </svg>
+                <span>Sade Görünüm (Çubuğu Gizle)</span>
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
 
       <!-- İsteğe Bağlı Akıllı Tahta Sınıf Araçları -->
       <div class="classroom-tools-drawer hidden" id="classroomToolsDrawer">
@@ -871,7 +885,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <script src="./portal-data.js"></script>
-  <script src="./portal-app.js?v=27"></script>
+  <script src="./portal-app.js?v=28"></script>
   <div class="modal-backdrop hidden" id="customDialogModal">
     <div class="modal-card custom-dialog-card">
       <div class="custom-dialog-header">
