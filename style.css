@@ -2395,3 +2395,76 @@ body,
     padding: 6px 8px;
   }
 }
+
+/* ==========================================================================
+   OYNATICI ÜST ÇUBUK TEK SATIR + "DİĞER" AÇILIR MENÜSÜ
+   ========================================================================== */
+.player-bar {
+  flex-wrap: nowrap;
+}
+
+.player-controls {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.player-more-wrap {
+  position: relative;
+}
+
+.player-more-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  min-width: 230px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.player-more-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: left;
+  transition: background 0.14s ease, color 0.14s ease;
+  white-space: nowrap;
+}
+
+.player-more-item:hover {
+  background: var(--bg-subtle);
+  color: var(--accent);
+}
+
+.player-more-item svg {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.player-more-item:hover svg {
+  color: var(--accent);
+}
+
+.player-more-divider {
+  height: 1px;
+  background: var(--border-subtle);
+  margin: 4px 6px;
+}
+
+@media (max-width: 768px), (max-height: 520px) {
+  .player-controls {
+    overflow: visible;
+  }
+}
