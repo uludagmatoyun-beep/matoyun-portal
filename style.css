@@ -2660,3 +2660,65 @@ body,
     font-size: 0.82rem;
   }
 }
+
+/* ==========================================================================
+   MOBİL FORM, ÖN İZLEME VE GRİD TAŞMA DÜZELTMESİ
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .split-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .split-layout,
+  .form-grid,
+  .guide-meta-grid,
+  .games-grid,
+  .admin-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .split-layout > *,
+  .form-grid > *,
+  .admin-row > *,
+  .panel-card,
+  .preview-sticky,
+  .form-group,
+  .file-drop,
+  .mode-switch {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* Uzun dosya uyarı metni tek satıra zorlanıp sağa taşmasın */
+  .file-drop {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .file-drop-info {
+    white-space: normal;
+    word-break: break-word;
+    width: 100%;
+  }
+
+  /* ZIP / URL geçiş butonları dar ekranda rahat sığsın */
+  .mode-btn {
+    min-width: 0;
+    white-space: normal;
+    line-height: 1.3;
+  }
+
+  /* "Hoca Onayına Gönder", "Test Et", "Formu Temizle" butonları tam genişlikte hizalansın */
+  #submitGameForm .form-group.full:last-child .btn {
+    width: 100%;
+  }
+
+  /* Uzun URL'ler Hoca Paneli veya Oyunlarım kartlarını sağa itmesin */
+  .admin-row span,
+  .info-box {
+    overflow-wrap: anywhere;
+  }
+}
