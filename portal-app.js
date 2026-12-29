@@ -2438,11 +2438,10 @@
     });
 
     document.addEventListener('keydown', e => {
-      if (!document.getElementById('reportIssueModal').classList.contains('hidden')) closeReportModal();
-      else if (!document.getElementById('uploadGuideModal').classList.contains('hidden')) closeUploadGuideModal(); 
       if (e.key !== 'Escape') return;
       if (!document.getElementById('customDialogModal').classList.contains('hidden')) return;
-      if (!document.getElementById('uploadGuideModal').classList.contains('hidden')) closeUploadGuideModal();
+      if (!document.getElementById('reportIssueModal').classList.contains('hidden')) closeReportModal();
+      else if (!document.getElementById('uploadGuideModal').classList.contains('hidden')) closeUploadGuideModal();
       else if (!document.getElementById('shareModal').classList.contains('hidden')) closeShareModal();
       else if (!document.getElementById('guideModal').classList.contains('hidden')) closeGuideModal();
       else if (!document.getElementById('playerModal').classList.contains('hidden')) {
@@ -2502,6 +2501,12 @@
         }
       }
     }, err => {
+      state.loadingGames = false;
+      refreshAllViews();
+      hidePagePreloader();
+      showToast('Veritabanı okunamadı: ' + (err.message || ''));
+    });
+
     db.ref('reports').on('value', snapshot => {
       const val = snapshot.val() || {};
       state.reports = Object.entries(val)
@@ -2509,12 +2514,7 @@
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       updatePendingBadge();
       if (state.activeView === 'admin') renderAdminPanel();
-    }, () => {});   
-      state.loadingGames = false;
-      refreshAllViews();
-      hidePagePreloader();
-      showToast('Veritabanı okunamadı: ' + (err.message || ''));
-    });
+    }, () => {});
   }
 
   init();
