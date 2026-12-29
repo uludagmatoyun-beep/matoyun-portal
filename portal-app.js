@@ -1495,6 +1495,7 @@
 
     modal.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden'; 
 
     try {
       const payload = await resolveGamePayload(game);
@@ -1673,6 +1674,7 @@
     updateTimerUI();
     document.getElementById('playerModal').classList.add('hidden');
     document.body.style.overflow = '';
+    document.documentElement.style.overflow = ''; 
     const iframe = document.getElementById('gameIframe');
     iframe.removeAttribute('srcdoc');
     iframe.src = 'about:blank';
