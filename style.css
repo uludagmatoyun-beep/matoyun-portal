@@ -2284,3 +2284,114 @@ body,
 .minimal-restore-btn:active {
   transform: scale(0.95);
 }
+
+/* ==========================================================================
+   OYUN ÜSTÜ KARALAMA TAHTASI (ŞEFFAF ÇİZİM KATMANI)
+   ========================================================================== */
+.scratchpad-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 15;
+  cursor: crosshair;
+  touch-action: none;
+  background: rgba(15, 23, 42, 0.08);
+}
+
+.scratchpad-toolbar {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 18;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+  color: #f8fafc;
+  max-width: calc(100% - 20px);
+}
+
+.sp-colors {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sp-color-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  padding: 0;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sp-color-btn:hover {
+  transform: scale(1.12);
+}
+
+.sp-color-btn.active {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px #3b82f6;
+  transform: scale(1.12);
+}
+
+.sp-divider {
+  width: 1px;
+  height: 20px;
+  background: rgba(148, 163, 184, 0.3);
+}
+
+.sp-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.08);
+  transition: background 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+
+.sp-tool-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.sp-tool-btn.active {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.sp-close-btn {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fecaca;
+}
+
+.sp-close-btn:hover {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+@media (max-width: 640px) {
+  .scratchpad-toolbar {
+    padding: 6px 10px;
+    gap: 6px;
+  }
+  .sp-tool-btn span {
+    display: none;
+  }
+  .sp-tool-btn {
+    padding: 6px 8px;
+  }
+}
