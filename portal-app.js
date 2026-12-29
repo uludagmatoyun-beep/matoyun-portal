@@ -1481,7 +1481,8 @@
     notice.classList.toggle('hidden', !Boolean(game && game.hasBuiltInScoring));
     stopTimerInterval();
     setPlayerMinimalMode(false);
-    setScratchpadOpen(false, true); 
+    setScratchpadOpen(false, true);
+    renderPlayerSwitcher(game); 
     updateTimerUI();
 
     const isRealGame = Boolean(game && game.id && !String(game.id).startsWith('draft-') && !String(game.id).startsWith('admin-inspect-'));
@@ -1506,6 +1507,70 @@
     }
   }
 
+  function closePlayerSwitcherMenu() {
+    const menu = document.getElementById('playerSwitcherMenu');
+    const btn = document.getElementById('playerSwitcherBtn');
+    if (menu) menu.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function renderPlayerSwitcher(currentGame) {
+    const wrap = document.getElementById('playerSwitcherWrap');
+    const listEl = document.getElementById('playerSwitcherList');
+    if (!wrap || !listEl) return;
+
+    closePlayerSwitcherMenu();
+
+    const isRealGame = Boolean(
+      currentGame && currentGame.id &&
+      !String(currentGame.id).startsWith('draft-') &&
+      !String(currentGame.id).startsWith('admin-inspect-')
+    );
+
+    const others = isRealGame
+      ? getApprovedGames().filter(g => g.id !== currentGame.id)
+      : [];
+
+    if (others.length === 0) {
+      wrap.classList.add('hidden');
+      listEl.innerHTML = '';
+      return;
+    }
+
+    const sameGrade = others.filter(g => g.grade === currentGame.grade);
+    const otherGrades = others.filter(g => g.grade !== currentGame.grade);
+
+    const renderRow = (g) => `
+      <button type="button" class="switcher-item" data-switch-game-id="${escapeHtml(g.id)}" role="menuitem">
+        <div class="switcher-thumb">${renderCoverMarkup(g)}</div>
+        <div class="switcher-meta">
+          <div class="switcher-title">${escapeHtml(g.title)}</div>
+          <div class="switcher-sub">${escapeHtml(g.grade)}. Sınıf • ${escapeHtml(g.topic || 'Matematik')}</div>
+        </div>
+      </button>`;
+
+    let html = '';
+    if (sameGrade.length > 0) {
+      html += `<div class="switcher-group-label">${escapeHtml(currentGame.grade)}. Sınıf — Diğer Oyunlar</div>`;
+      html += sameGrade.map(renderRow).join('');
+    }
+    if (otherGrades.length > 0) {
+      html += `<div class="switcher-group-label">Diğer Sınıflar</div>`;
+      html += otherGrades.map(renderRow).join('');
+    }
+
+    listEl.innerHTML = html;
+    wrap.classList.remove('hidden');
+
+    listEl.querySelectorAll('[data-switch-game-id]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nextGame = state.games.find(x => x.id === btn.dataset.switchGameId);
+        closePlayerSwitcherMenu();
+        if (nextGame) openGamePlayer(nextGame, { countPlay: true });
+      });
+    });
+  } 
+   
   function setPlayerMinimalMode(enabled) {
     const modal = document.getElementById('playerModal');
     const restoreBtn = document.getElementById('playerRestoreBarBtn');
@@ -1671,7 +1736,8 @@
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     stopTimerInterval();
     setPlayerMinimalMode(false);
-    setScratchpadOpen(false, true); 
+    setScratchpadOpen(false, true);
+    closePlayerSwitcherMenu(); 
     updateTimerUI();
     document.getElementById('playerModal').classList.add('hidden');
     document.body.style.overflow = '';
@@ -2078,6 +2144,7 @@
 
       playerMoreBtn.addEventListener('click', (e) => {
         e.stopPropagation();
+        closePlayerSwitcherMenu(); 
         const willOpen = playerMoreMenu.classList.contains('hidden');
         playerMoreMenu.classList.toggle('hidden', !willOpen);
         playerMoreBtn.setAttribute('aria-expanded', String(willOpen));
@@ -2089,6 +2156,28 @@
             !playerMoreMenu.contains(e.target) &&
             !playerMoreBtn.contains(e.target)) {
           closeMoreMenu();
+        }
+      });
+    }
+    const switcherBtn = document.getElementById('playerSwitcherBtn');
+    const switcherMenu = document.getElementById('playerSwitcherMenu');
+    if (switcherBtn && switcherMenu) {
+      switcherBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (playerMoreMenu) {
+          playerMoreMenu.classList.add('hidden');
+          if (playerMoreBtn) playerMoreBtn.setAttribute('aria-expanded', 'false');
+        }
+        const willOpen = switcherMenu.classList.contains('hidden');
+        switcherMenu.classList.toggle('hidden', !willOpen);
+        switcherBtn.setAttribute('aria-expanded', String(willOpen));
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!switcherMenu.classList.contains('hidden') &&
+            !switcherMenu.contains(e.target) &&
+            !switcherBtn.contains(e.target)) {
+          closePlayerSwitcherMenu();
         }
       });
     } 
