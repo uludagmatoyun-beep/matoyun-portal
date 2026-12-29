@@ -2761,3 +2761,160 @@ body,
     overflow-y: auto;
   }
 }
+
+/* ==========================================================================
+   OYUN KARTI HOVER / DETAY ÖNİZLEME PENCERESİ (STEAM TARZI)
+   ========================================================================== */
+.game-preview-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 89;
+  background: rgba(2, 6, 23, 0.62);
+  backdrop-filter: blur(4px);
+}
+
+.game-preview-popover {
+  position: fixed;
+  z-index: 90;
+  width: 370px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  background: var(--bg-surface);
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  transform: scale(0.96);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  pointer-events: auto;
+}
+
+.game-preview-popover.is-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Mobil / Dokunmatik modda ekran ortasında modal gibi durur */
+.game-preview-popover.is-modal {
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) scale(0.96);
+  width: min(460px, calc(100vw - 28px));
+  max-height: 86dvh;
+}
+
+.game-preview-popover.is-modal.is-visible {
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.gp-cover {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #0b1120;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* Kırpmadan tam kapak görünümü */
+.gp-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.gp-cover .cover-fallback,
+.gp-cover .cover-fallback svg {
+  width: 100%;
+  height: 100%;
+}
+
+.gp-close-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.game-preview-popover.is-modal .gp-close-btn {
+  display: inline-flex;
+}
+
+.gp-body {
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gp-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Önizlemede etiketler kırpılmasın, tam okunsun */
+.gp-tags .tag-topic,
+.gp-tags .tag-code,
+.gp-tags .tag-term {
+  max-width: none;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
+}
+
+.gp-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.gp-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.gp-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.gp-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
