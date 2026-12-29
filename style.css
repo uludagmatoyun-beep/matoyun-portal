@@ -2584,3 +2584,53 @@ body,
     max-height: 65dvh;
   }
 }
+
+/* ==========================================================================
+   OYUN İÇİ SORUN BİLDİR VE HOCA PANELİ BİLDİRİM KARTLARI
+   ========================================================================== */
+.player-more-danger {
+  color: var(--danger);
+}
+
+.player-more-danger svg {
+  color: var(--danger);
+}
+
+.player-more-danger:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.player-more-danger:hover svg {
+  color: var(--danger);
+}
+
+.report-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-left: 4px solid var(--danger);
+  border-radius: var(--radius-md);
+  padding: 15px 16px;
+  box-shadow: var(--shadow-sm);
+  flex-wrap: wrap;
+}
+
+.report-card-main {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.report-detail-box {
+  margin-top: 8px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.86rem;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
