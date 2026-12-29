@@ -522,7 +522,7 @@
   function buildGameCardHtml(game, isPreview, isPopular = false) {
     const liked = !isPreview && isGameLiked(game.id); 
     return `
-      <article class="game-card">
+      <article class="game-card" ${isPreview ? '' : `data-card-game-id="${escapeHtml(game.id)}"`}>
         <div class="card-cover">
           ${renderCoverMarkup(game)}
           <div class="card-badges">
@@ -675,6 +675,7 @@
     grid.querySelectorAll('[data-like-id]').forEach(btn => {
       btn.addEventListener('click', () => toggleGameLike(btn.dataset.likeId));
     }); 
+    bindCardPreviewEvents(grid); 
   }
 
   /* ------------------------------------------------------------------------
@@ -2463,6 +2464,185 @@
     setTimeout(() => loader.remove(), 400);
   }
 
+    /* ------------------------------------------------------------------------
+     KART ÖNİZLEME (HOVER + DOKUNMATİK YEDEK)
+     ------------------------------------------------------------------------ */
+  const cardPreview = {
+    el: null,
+    backdrop: null,
+    showTimer: null,
+    hideTimer: null,
+    activeGameId: null,
+    isModal: false
+  };
+
+  function ensureCardPreviewElements() {
+    if (cardPreview.el) return;
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'game-preview-backdrop hidden';
+    backdrop.addEventListener('click', () => hideCardPreview(true));
+
+    const pop = document.createElement('div');
+    pop.className = 'game-preview-popover hidden';
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', 'Oyun Detay Önizlemesi');
+
+    pop.addEventListener('mouseenter', () => {
+      clearTimeout(cardPreview.hideTimer);
+    });
+    pop.addEventListener('mouseleave', () => {
+      if (!cardPreview.isModal) scheduleHideCardPreview();
+    });
+
+    document.body.appendChild(backdrop);
+    document.body.appendChild(pop);
+    cardPreview.backdrop = backdrop;
+    cardPreview.el = pop;
+
+    window.addEventListener('scroll', () => {
+      if (!cardPreview.isModal) hideCardPreview(true);
+    }, { passive: true });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && cardPreview.activeGameId) hideCardPreview(true);
+    });
+  }
+
+  function hideCardPreview(immediate) {
+    clearTimeout(cardPreview.showTimer);
+    clearTimeout(cardPreview.hideTimer);
+    if (!cardPreview.el) return;
+    cardPreview.el.classList.remove('is-visible');
+    cardPreview.backdrop.classList.add('hidden');
+    cardPreview.activeGameId = null;
+    cardPreview.isModal = false;
+    const closeNow = () => {
+      if (!cardPreview.activeGameId && cardPreview.el) {
+        cardPreview.el.classList.add('hidden');
+        cardPreview.el.classList.remove('is-modal');
+      }
+    };
+    if (immediate) closeNow();
+    else setTimeout(closeNow, 160);
+  }
+
+  function scheduleHideCardPreview() {
+    clearTimeout(cardPreview.showTimer);
+    clearTimeout(cardPreview.hideTimer);
+    cardPreview.hideTimer = setTimeout(() => hideCardPreview(false), 180);
+  }
+
+  function showCardPreview(game, anchorEl, asModal) {
+    if (!game) return;
+    ensureCardPreviewElements();
+    clearTimeout(cardPreview.hideTimer);
+
+    cardPreview.activeGameId = game.id;
+    cardPreview.isModal = Boolean(asModal);
+
+    const pop = cardPreview.el;
+    pop.innerHTML = `
+      <div class="gp-cover">
+        ${renderCoverMarkup(game)}
+        <button type="button" class="gp-close-btn" data-gp-close aria-label="Kapat">✕</button>
+      </div>
+      <div class="gp-body">
+        <div class="gp-tags">
+          <span class="tag-topic">${escapeHtml(game.grade)}. Sınıf</span>
+          <span class="tag-topic">${escapeHtml(game.topic || 'Matematik')}</span>
+          ${game.outcome ? `<span class="tag-code">${escapeHtml(game.outcome)}</span>` : ''}
+          ${game.term ? `<span class="tag-term">${escapeHtml(game.term)}</span>` : ''}
+        </div>
+        <h3 class="gp-title">${escapeHtml(game.title || 'Adsız Oyun')}</h3>
+        <p class="gp-desc">${escapeHtml(game.description || '')}</p>
+        <div class="gp-meta">
+          <span>Yapımcı: ${escapeHtml(game.creator || 'Öğrenci Yapımı')}</span>
+          <span>${Number(game.plays || 0)} oynanma</span>
+        </div>
+        <div class="gp-actions">
+          <button type="button" class="btn btn-outline btn-sm" data-gp-guide="${escapeHtml(game.id)}">Öğretmen Kılavuzu</button>
+          <button type="button" class="btn btn-primary btn-sm" data-gp-play="${escapeHtml(game.id)}">▶ Oyna</button>
+        </div>
+      </div>`;
+
+    pop.querySelector('[data-gp-close]').addEventListener('click', () => hideCardPreview(true));
+    pop.querySelector('[data-gp-guide]').addEventListener('click', () => {
+      hideCardPreview(true);
+      openGuideById(game.id);
+    });
+    pop.querySelector('[data-gp-play]').addEventListener('click', () => {
+      hideCardPreview(true);
+      openGameById(game.id);
+    });
+
+    pop.classList.remove('hidden');
+    pop.classList.toggle('is-modal', cardPreview.isModal);
+    cardPreview.backdrop.classList.toggle('hidden', !cardPreview.isModal);
+
+    if (!cardPreview.isModal && anchorEl) {
+      const rect = anchorEl.getBoundingClientRect();
+      const popW = pop.offsetWidth || 370;
+      const popH = pop.offsetHeight || 380;
+      const gap = 12;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      // Sağda yer varsa sağa, yoksa sola aç (akıllı yön)
+      let left = rect.right + gap;
+      if (left + popW > vw - 12) {
+        left = rect.left - popW - gap;
+      }
+      if (left < 12) {
+        left = Math.max(12, Math.min(vw - popW - 12, rect.left));
+      }
+
+      // Dikeyde ekrandan taşmasın
+      let top = rect.top;
+      if (top + popH > vh - 12) {
+        top = Math.max(12, vh - popH - 12);
+      }
+
+      pop.style.left = `${Math.round(left)}px`;
+      pop.style.top = `${Math.round(top)}px`;
+    }
+
+    requestAnimationFrame(() => pop.classList.add('is-visible'));
+  }
+
+  function bindCardPreviewEvents(grid) {
+    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+    grid.querySelectorAll('[data-card-game-id]').forEach(card => {
+      const gameId = card.dataset.cardGameId;
+      const game = state.games.find(g => g.id === gameId);
+      if (!game) return;
+
+      if (canHover) {
+        card.addEventListener('mouseenter', () => {
+          clearTimeout(cardPreview.hideTimer);
+          clearTimeout(cardPreview.showTimer);
+          cardPreview.showTimer = setTimeout(() => {
+            showCardPreview(game, card, false);
+          }, 300);
+        });
+
+        card.addEventListener('mouseleave', () => {
+          scheduleHideCardPreview();
+        });
+      }
+
+      // Dokunmatik cihazlarda (veya kartın kapak/açıklama kısmına tıklanınca)
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('button, a, input')) return;
+        if (!canHover) {
+          showCardPreview(game, card, true);
+        }
+      });
+    });
+  }
+ 
+   
   function init() {
     const savedTheme = (() => {
       try { return localStorage.getItem(THEME_KEY) || 'light'; } catch (e) { return 'light'; }
