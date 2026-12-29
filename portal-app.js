@@ -1480,7 +1480,8 @@
     toolsBtn.classList.remove('active-toggle');
     notice.classList.toggle('hidden', !Boolean(game && game.hasBuiltInScoring));
     stopTimerInterval();
-    setPlayerMinimalMode(false); 
+    setPlayerMinimalMode(false);
+    setScratchpadOpen(false, true); 
     updateTimerUI();
 
     const isRealGame = Boolean(game && game.id && !String(game.id).startsWith('draft-') && !String(game.id).startsWith('admin-inspect-'));
@@ -1513,11 +1514,162 @@
     if (restoreBtn) restoreBtn.classList.toggle('hidden', !isMinimal);
     if (toggleBtn) toggleBtn.classList.toggle('active-toggle', isMinimal);
   } 
+
+  /* ------------------------------------------------------------------------
+     OYUN ÜSTÜ KARALAMA TAHTASI
+     ------------------------------------------------------------------------ */
+  const scratchpad = {
+    open: false,
+    drawing: false,
+    eraser: false,
+    color: '#facc15',
+    lineWidth: 4,
+    eraserWidth: 24,
+    lastX: 0,
+    lastY: 0
+  };
+
+  function resizeScratchpadCanvas(preserve) {
+    const canvas = document.getElementById('scratchpadCanvas');
+    const stage = canvas ? canvas.parentElement : null;
+    if (!canvas || !stage) return;
+
+    const w = stage.clientWidth;
+    const h = stage.clientHeight;
+    if (!w || !h) return;
+    if (canvas.width === w && canvas.height === h) return;
+
+    let snapshot = null;
+    if (preserve && canvas.width > 0 && canvas.height > 0) {
+      snapshot = document.createElement('canvas');
+      snapshot.width = canvas.width;
+      snapshot.height = canvas.height;
+      snapshot.getContext('2d').drawImage(canvas, 0, 0);
+    }
+
+    canvas.width = w;
+    canvas.height = h;
+
+    if (snapshot) {
+      canvas.getContext('2d').drawImage(snapshot, 0, 0);
+    }
+  }
+
+  function clearScratchpad() {
+    const canvas = document.getElementById('scratchpadCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  function setScratchpadOpen(enabled, shouldClear) {
+    const canvas = document.getElementById('scratchpadCanvas');
+    const toolbar = document.getElementById('scratchpadToolbar');
+    const toggleBtn = document.getElementById('playerScratchpadBtn');
+    scratchpad.open = Boolean(enabled);
+
+    if (canvas) canvas.classList.toggle('hidden', !scratchpad.open);
+    if (toolbar) toolbar.classList.toggle('hidden', !scratchpad.open);
+    if (toggleBtn) toggleBtn.classList.toggle('active-toggle', scratchpad.open);
+
+    if (shouldClear) clearScratchpad();
+    if (scratchpad.open) {
+      requestAnimationFrame(() => resizeScratchpadCanvas(true));
+    }
+  }
+
+  function initScratchpadEvents() {
+    const canvas = document.getElementById('scratchpadCanvas');
+    const toggleBtn = document.getElementById('playerScratchpadBtn');
+    const eraserBtn = document.getElementById('spEraserBtn');
+    const clearBtn = document.getElementById('spClearBtn');
+    const closeBtn = document.getElementById('spCloseBtn');
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+
+    const getPos = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    };
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!scratchpad.open) return;
+      canvas.setPointerCapture(e.pointerId);
+      const pos = getPos(e);
+      scratchpad.drawing = true;
+      scratchpad.lastX = pos.x;
+      scratchpad.lastY = pos.y;
+
+      ctx.save();
+      ctx.globalCompositeOperation = scratchpad.eraser ? 'destination-out' : 'source-over';
+      ctx.fillStyle = scratchpad.color;
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, (scratchpad.eraser ? scratchpad.eraserWidth : scratchpad.lineWidth) / 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!scratchpad.drawing) return;
+      const pos = getPos(e);
+      ctx.save();
+      ctx.globalCompositeOperation = scratchpad.eraser ? 'destination-out' : 'source-over';
+      ctx.strokeStyle = scratchpad.color;
+      ctx.lineWidth = scratchpad.eraser ? scratchpad.eraserWidth : scratchpad.lineWidth;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(scratchpad.lastX, scratchpad.lastY);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+      ctx.restore();
+      scratchpad.lastX = pos.x;
+      scratchpad.lastY = pos.y;
+    });
+
+    const stopDraw = () => { scratchpad.drawing = false; };
+    canvas.addEventListener('pointerup', stopDraw);
+    canvas.addEventListener('pointercancel', stopDraw);
+
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => setScratchpadOpen(!scratchpad.open, false));
+    }
+
+    document.querySelectorAll('[data-sp-color]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        scratchpad.color = btn.dataset.spColor;
+        scratchpad.eraser = false;
+        if (eraserBtn) eraserBtn.classList.remove('active');
+        document.querySelectorAll('[data-sp-color]').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    if (eraserBtn) {
+      eraserBtn.addEventListener('click', () => {
+        scratchpad.eraser = !scratchpad.eraser;
+        eraserBtn.classList.toggle('active', scratchpad.eraser);
+      });
+    }
+
+    if (clearBtn) {
+      clearBtn.addEventListener('click', clearScratchpad);
+    }
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => setScratchpadOpen(false, false));
+    }
+
+    window.addEventListener('resize', () => {
+      if (scratchpad.open) resizeScratchpadCanvas(true);
+    });
+  } 
    
   function closeGamePlayer() {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     stopTimerInterval();
-    setPlayerMinimalMode(false); 
+    setPlayerMinimalMode(false);
+    setScratchpadOpen(false, true); 
     updateTimerUI();
     document.getElementById('playerModal').classList.add('hidden');
     document.body.style.overflow = '';
@@ -1906,7 +2058,8 @@
     const restoreBarBtn = document.getElementById('playerRestoreBarBtn');
     if (restoreBarBtn) {
       restoreBarBtn.addEventListener('click', () => setPlayerMinimalMode(false));
-    } 
+    }
+    initScratchpadEvents();
     document.addEventListener('fullscreenchange', () => {
       document.getElementById('fullscreenBtnLabel').textContent =
         document.fullscreenElement ? 'Tam Ekrandan Çık' : 'Tam Ekran';
@@ -2014,7 +2167,9 @@
       else if (!document.getElementById('shareModal').classList.contains('hidden')) closeShareModal();
       else if (!document.getElementById('guideModal').classList.contains('hidden')) closeGuideModal();
       else if (!document.getElementById('playerModal').classList.contains('hidden')) {
-        if (document.getElementById('playerModal').classList.contains('is-minimal')) {
+        if (scratchpad.open) {
+          setScratchpadOpen(false, false);
+        } else if (document.getElementById('playerModal').classList.contains('is-minimal')) {
           setPlayerMinimalMode(false);
         } else if (!document.fullscreenElement) {
           closeGamePlayer();
