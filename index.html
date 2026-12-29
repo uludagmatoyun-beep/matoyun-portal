@@ -17,7 +17,7 @@
   <meta property="og:description" content="5–8. sınıf MEB kazanımlarına uygun, akıllı tahta uyumlu ücretsiz matematik oyunları." />
   <meta property="og:image" content="https://matoyun.com.tr/og-kapak.png" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="stylesheet" href="style.css?v=24">
+  <link rel="stylesheet" href="style.css?v=25">
   <style>
     #pagePreloader {
       position: fixed;
@@ -602,6 +602,24 @@
         </div>
 
         <div class="player-controls">
+          <div class="player-switcher-wrap hidden" id="playerSwitcherWrap">
+            <button type="button" class="btn btn-outline btn-sm" id="playerSwitcherBtn" aria-haspopup="true" aria-expanded="false" title="Oynatıcıdan çıkmadan başka bir oyuna geç">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 3 21 3 21 8"></polyline>
+                <line x1="4" y1="20" x2="21" y2="3"></line>
+                <polyline points="21 16 21 21 16 21"></polyline>
+                <line x1="15" y1="15" x2="21" y2="21"></line>
+                <line x1="4" y1="4" x2="9" y2="9"></line>
+              </svg>
+              <span>Oyun Değiştir</span>
+            </button>
+
+            <div class="player-switcher-menu hidden" id="playerSwitcherMenu" role="menu">
+              <div class="switcher-head">Hızlı Oyun Geçişi</div>
+              <div class="switcher-list" id="playerSwitcherList"></div>
+            </div>
+          </div>
+          
           <button class="btn btn-outline btn-sm" id="playerToolsToggleBtn" title="Skorbord ve Sınıf Sayacı">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="13" r="8"></circle>
@@ -886,7 +904,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <script src="./portal-data.js"></script>
-  <script src="./portal-app.js?v=28"></script>
+  <script src="./portal-app.js?v=29"></script>
   <div class="modal-backdrop hidden" id="customDialogModal">
     <div class="modal-card custom-dialog-card">
       <div class="custom-dialog-header">
