@@ -1480,6 +1480,7 @@
     toolsBtn.classList.remove('active-toggle');
     notice.classList.toggle('hidden', !Boolean(game && game.hasBuiltInScoring));
     stopTimerInterval();
+    setPlayerMinimalMode(false); 
     updateTimerUI();
 
     const isRealGame = Boolean(game && game.id && !String(game.id).startsWith('draft-') && !String(game.id).startsWith('admin-inspect-'));
@@ -1502,9 +1503,21 @@
     }
   }
 
+  function setPlayerMinimalMode(enabled) {
+    const modal = document.getElementById('playerModal');
+    const restoreBtn = document.getElementById('playerRestoreBarBtn');
+    const toggleBtn = document.getElementById('playerMinimalToggleBtn');
+    const isMinimal = Boolean(enabled);
+
+    if (modal) modal.classList.toggle('is-minimal', isMinimal);
+    if (restoreBtn) restoreBtn.classList.toggle('hidden', !isMinimal);
+    if (toggleBtn) toggleBtn.classList.toggle('active-toggle', isMinimal);
+  } 
+   
   function closeGamePlayer() {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     stopTimerInterval();
+    setPlayerMinimalMode(false); 
     updateTimerUI();
     document.getElementById('playerModal').classList.add('hidden');
     document.body.style.overflow = '';
@@ -1883,6 +1896,17 @@
         document.exitFullscreen().catch(() => {});
       }
     });
+    const minimalToggleBtn = document.getElementById('playerMinimalToggleBtn');
+    if (minimalToggleBtn) {
+      minimalToggleBtn.addEventListener('click', () => {
+        const isMinimal = document.getElementById('playerModal').classList.contains('is-minimal');
+        setPlayerMinimalMode(!isMinimal);
+      });
+    }
+    const restoreBarBtn = document.getElementById('playerRestoreBarBtn');
+    if (restoreBarBtn) {
+      restoreBarBtn.addEventListener('click', () => setPlayerMinimalMode(false));
+    } 
     document.addEventListener('fullscreenchange', () => {
       document.getElementById('fullscreenBtnLabel').textContent =
         document.fullscreenElement ? 'Tam Ekrandan Çık' : 'Tam Ekran';
@@ -1989,7 +2013,13 @@
       if (!document.getElementById('uploadGuideModal').classList.contains('hidden')) closeUploadGuideModal();
       else if (!document.getElementById('shareModal').classList.contains('hidden')) closeShareModal();
       else if (!document.getElementById('guideModal').classList.contains('hidden')) closeGuideModal();
-      else if (!document.getElementById('playerModal').classList.contains('hidden') && !document.fullscreenElement) closeGamePlayer();
+      else if (!document.getElementById('playerModal').classList.contains('hidden')) {
+        if (document.getElementById('playerModal').classList.contains('is-minimal')) {
+          setPlayerMinimalMode(false);
+        } else if (!document.fullscreenElement) {
+          closeGamePlayer();
+        }
+      }
     });
   }
 
