@@ -1496,6 +1496,7 @@
     modal.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
     document.documentElement.style.overflow = 'hidden'; 
+    document.documentElement.style.overflow = 'hidden'; 
 
     try {
       const payload = await resolveGamePayload(game);
@@ -1674,6 +1675,11 @@
     updateTimerUI();
     document.getElementById('playerModal').classList.add('hidden');
     document.body.style.overflow = '';
+    document.documentElement.style.overflow = '';
+    const moreMenu = document.getElementById('playerMoreMenu');
+    const moreBtn = document.getElementById('playerMoreBtn');
+    if (moreMenu) moreMenu.classList.add('hidden');
+    if (moreBtn) moreBtn.setAttribute('aria-expanded', 'false'); 
     document.documentElement.style.overflow = ''; 
     const iframe = document.getElementById('gameIframe');
     iframe.removeAttribute('srcdoc');
@@ -2062,6 +2068,30 @@
       restoreBarBtn.addEventListener('click', () => setPlayerMinimalMode(false));
     }
     initScratchpadEvents();
+    const playerMoreBtn = document.getElementById('playerMoreBtn');
+    const playerMoreMenu = document.getElementById('playerMoreMenu');
+    if (playerMoreBtn && playerMoreMenu) {
+      const closeMoreMenu = () => {
+        playerMoreMenu.classList.add('hidden');
+        playerMoreBtn.setAttribute('aria-expanded', 'false');
+      };
+
+      playerMoreBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = playerMoreMenu.classList.contains('hidden');
+        playerMoreMenu.classList.toggle('hidden', !willOpen);
+        playerMoreBtn.setAttribute('aria-expanded', String(willOpen));
+      });
+
+      playerMoreMenu.addEventListener('click', () => closeMoreMenu());
+      document.addEventListener('click', (e) => {
+        if (!playerMoreMenu.classList.contains('hidden') &&
+            !playerMoreMenu.contains(e.target) &&
+            !playerMoreBtn.contains(e.target)) {
+          closeMoreMenu();
+        }
+      });
+    } 
     document.addEventListener('fullscreenchange', () => {
       document.getElementById('fullscreenBtnLabel').textContent =
         document.fullscreenElement ? 'Tam Ekrandan Çık' : 'Tam Ekran';
