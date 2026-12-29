@@ -2634,3 +2634,29 @@ body,
   color: var(--text-primary);
   line-height: 1.5;
 }
+
+/* ==========================================================================
+   MOBİL VE DAR EKRAN KENAR BOŞLUĞU DÜZELTMESİ
+   ========================================================================== */
+.container.main-content {
+  padding-left: 20px;
+  padding-right: 20px;
+}
+
+@media (max-width: 768px) {
+  .container.main-content {
+    padding: 18px 14px 40px;
+  }
+
+  .section-head {
+    gap: 8px;
+  }
+
+  .section-title {
+    font-size: 1.12rem;
+  }
+
+  .result-meta {
+    font-size: 0.82rem;
+  }
+}
