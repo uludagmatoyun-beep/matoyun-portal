@@ -475,16 +475,21 @@
       ? approved
       : approved.filter(g => (g.term || '2026-2027 Güz') === state.selectedTerm);
 
-    gradeContainer.innerHTML = grades.map(gr => {
-      const count = gr === 'all' ? termScoped.length : termScoped.filter(g => g.grade === gr).length;
-      const label = gr === 'all' ? 'Tümü' : (gr === '5-8' ? 'Tüm Sınıflar (5–8)' : `${gr}. Sınıf`);
-      const active = state.selectedGrade === gr ? 'active' : '';
-      return `
-        <button class="filter-pill ${active}" data-grade="${gr}">
-          <span>${label}</span>
-          <span class="pill-count">${count}</span>
-        </button>`;
-    }).join('');
+    gradeContainer.innerHTML = grades
+      .map(gr => ({
+        gr,
+        count: gr === 'all' ? termScoped.length : termScoped.filter(g => g.grade === gr).length
+      }))
+      .filter(item => item.gr === 'all' || item.count > 0 || state.selectedGrade === item.gr)
+      .map(({ gr, count }) => {
+        const label = gr === 'all' ? 'Tümü' : (gr === '5-8' ? 'Tüm Sınıflar (5–8)' : `${gr}. Sınıf`);
+        const active = state.selectedGrade === gr ? 'active' : '';
+        return `
+          <button class="filter-pill ${active}" data-grade="${gr}">
+            <span>${label}</span>
+            <span class="pill-count">${count}</span>
+          </button>`;
+      }).join('');
 
     gradeContainer.querySelectorAll('[data-grade]').forEach(btn => {
       btn.addEventListener('click', () => {
