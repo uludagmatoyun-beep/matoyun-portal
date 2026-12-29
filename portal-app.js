@@ -58,6 +58,8 @@
     draftPackageFileName: '',
     activePlayerGame: null,
     activeGuideGame: null,
+    reports: [],
+    activeReportGame: null, 
     handledInitialDeepLink: false,
     heroIndex: 0,
     heroTimerId: null,
@@ -881,6 +883,75 @@
     document.getElementById('shareModal').classList.add('hidden');
   }
 
+  function formatReportDate(ts) {
+    if (!ts) return '';
+    try {
+      return new Date(ts).toLocaleString('tr-TR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function openReportModal(game) {
+    if (!game || !game.id) return;
+    state.activeReportGame = game;
+    document.getElementById('reportModalSub').textContent =
+      `${game.title || 'Adsız Oyun'} • ${game.grade || ''}. Sınıf`;
+    document.getElementById('reportCategorySelect').selectedIndex = 0;
+    document.getElementById('reportDetailInput').value = '';
+    document.getElementById('reportIssueModal').classList.remove('hidden');
+  }
+
+  function closeReportModal() {
+    document.getElementById('reportIssueModal').classList.add('hidden');
+    state.activeReportGame = null;
+  }
+
+  async function submitIssueReport(e) {
+    e.preventDefault();
+    const game = state.activeReportGame;
+    if (!game || !game.id) return;
+
+    const cooldownKey = `matoyun_report_cd_${game.id}`;
+    try {
+      const lastTs = Number(sessionStorage.getItem(cooldownKey) || 0);
+      if (Date.now() - lastTs < 30000) {
+        showToast('Bu oyun için az önce bildirim gönderdiniz. Lütfen kısa bir süre bekleyin.');
+        return;
+      }
+    } catch (err) {}
+
+    const category = document.getElementById('reportCategorySelect').value;
+    const detail = document.getElementById('reportDetailInput').value.trim();
+    const submitBtn = document.getElementById('reportSubmitBtn');
+    submitBtn.disabled = true;
+
+    try {
+      await db.ref('reports').push({
+        gameId: game.id,
+        gameTitle: game.title || 'Adsız Oyun',
+        gameGrade: game.grade || '',
+        category,
+        detail,
+        reporterEmail: state.currentUser ? (state.currentUser.email || '') : '',
+        createdAt: Date.now()
+      });
+      try { sessionStorage.setItem(cooldownKey, String(Date.now())); } catch (err) {}
+      closeReportModal();
+      showToast('Sorun bildiriminiz Hoca Onay Paneli\'ne iletildi. Teşekkürler!');
+    } catch (err) {
+      showToast('Bildirim gönderilemedi: ' + (err.message || 'Bağlantı hatası'));
+    } finally {
+      submitBtn.disabled = false;
+    }
+  } 
+   
   function validateExternalGameUrl(url) {
     const val = String(url || '').trim();
     if (!val) return null;
@@ -1196,9 +1267,11 @@
      ------------------------------------------------------------------------ */
   function updatePendingBadge() {
     const pendingCount = state.games.filter(g => g.status === 'pending').length;
+    const reportCount = state.reports.length;
+    const total = pendingCount + reportCount;
     const badge = document.getElementById('pendingNavBadge');
-    badge.textContent = pendingCount;
-    badge.classList.toggle('hidden', pendingCount === 0);
+    badge.textContent = total;
+    badge.classList.toggle('hidden', total === 0);
   }
 
   function exportCatalogAsJson() {
@@ -1246,6 +1319,7 @@
       { key: 'approved', label: 'Yayındakiler', count: counts.approved },
       { key: 'hidden', label: 'Gizlenenler', count: counts.hidden },
       { key: 'rejected', label: 'Reddedilenler', count: counts.rejected },
+      { key: 'reports', label: 'Sorun Bildirimleri', count: state.reports.length },
       { key: 'all', label: 'Tümü', count: state.games.length }
     ];
 
@@ -1264,6 +1338,66 @@
     });
 
     const listEl = document.getElementById('adminGamesList');
+    if (state.adminStatusFilter === 'reports') {
+      if (state.reports.length === 0) {
+        listEl.innerHTML = `
+          <div class="empty-state">
+            <h3>Açık sorun bildirimi yok</h3>
+            <p>Oyun içindeki "Sorun Bildir" butonundan gönderilen hata bildirimleri burada listelenir.</p>
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = state.reports.map(r => {
+        const linkedGame = state.games.find(x => x.id === r.gameId);
+        return `
+          <div class="report-card">
+            <div class="report-card-main">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+                <span class="status-pill status-rejected">${escapeHtml(r.category || 'Sorun')}</span>
+                ${r.gameGrade ? `<span class="tag-topic">${escapeHtml(r.gameGrade)}. Sınıf</span>` : ''}
+                <span class="tag-term">${escapeHtml(formatReportDate(r.createdAt))}</span>
+              </div>
+              <h3 style="margin:0 0 4px; font-size:1.02rem;">${escapeHtml(r.gameTitle || 'Silinmiş Oyun')}</h3>
+              <div style="font-size:0.82rem; color:var(--text-muted);">
+                Bildiren: <strong>${escapeHtml(r.reporterEmail || 'Ziyaretçi')}</strong>
+              </div>
+              ${r.detail ? `<div class="report-detail-box">${escapeHtml(r.detail)}</div>` : ''}
+            </div>
+            <div class="admin-actions">
+              ${linkedGame ? `<button class="btn btn-secondary btn-sm" data-report-action="preview" data-game-id="${escapeHtml(linkedGame.id)}">Oyunu Ön İzle</button>` : ''}
+              <button class="btn btn-success btn-sm" data-report-action="resolve" data-report-id="${escapeHtml(r.id)}">Çözüldü / Kaldır</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      listEl.querySelectorAll('[data-report-action]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const action = btn.dataset.reportAction;
+          if (action === 'preview') {
+            const target = state.games.find(x => x.id === btn.dataset.gameId);
+            if (target) openGamePlayer(target);
+            return;
+          }
+          if (action === 'resolve') {
+            const ok = await showCustomDialog({
+              title: 'Bildirimi Kapat',
+              message: 'Bu sorun bildirimini çözüldü olarak işaretleyip listeden kaldırmak istiyor musunuz?',
+              mode: 'confirm',
+              confirmText: 'Çözüldü / Kaldır'
+            });
+            if (!ok) return;
+            try {
+              await db.ref(`reports/${btn.dataset.reportId}`).remove();
+              showToast('Sorun bildirimi kapatıldı.');
+            } catch (err) {
+              showToast('Bildirim silinemedi: ' + (err.message || ''));
+            }
+          }
+        });
+      });
+      return;
+    } 
     const items = state.adminStatusFilter === 'all'
       ? state.games
       : state.games.filter(g => g.status === state.adminStatusFilter);
@@ -1355,7 +1489,9 @@
             if (!ok) return;
             await db.ref(`games/${id}`).remove();
             await db.ref(`packages/${id}`).remove();
-            await db.ref(`audits/${id}`).remove(); 
+            await db.ref(`audits/${id}`).remove();
+            const relatedReports = state.reports.filter(r => r.gameId === id);
+            await Promise.all(relatedReports.map(r => db.ref(`reports/${r.id}`).remove())); 
             showToast(`"${target.title}" arşivden silindi.`);
           }
         } catch (err) {
@@ -1490,6 +1626,8 @@
     const auditBtn = document.getElementById('playerAuditBtn');
     if (auditBtn) auditBtn.classList.toggle('hidden', !isRealGame);
     if (shareBtn) shareBtn.classList.toggle('hidden', !isRealGame);
+    const reportBtn = document.getElementById('playerReportBtn');
+    if (reportBtn) reportBtn.classList.toggle('hidden', !isRealGame); 
     if (isRealGame) {
       history.replaceState(null, '', `?oyun=${encodeURIComponent(game.id)}`);
     }
@@ -2227,6 +2365,24 @@
     document.getElementById('playerAuditBtn').addEventListener('click', () => {
       if (state.activePlayerGame) copyAuditReportLink(state.activePlayerGame);
     });
+    const playerReportBtn = document.getElementById('playerReportBtn');
+    if (playerReportBtn) {
+      playerReportBtn.addEventListener('click', () => {
+        if (state.activePlayerGame) openReportModal(state.activePlayerGame);
+      });
+    }
+    const reportCloseBtn = document.getElementById('reportCloseBtn');
+    const reportCancelBtn = document.getElementById('reportCancelBtn');
+    const reportModal = document.getElementById('reportIssueModal');
+    const reportForm = document.getElementById('reportIssueForm');
+    if (reportCloseBtn) reportCloseBtn.addEventListener('click', closeReportModal);
+    if (reportCancelBtn) reportCancelBtn.addEventListener('click', closeReportModal);
+    if (reportModal) {
+      reportModal.addEventListener('click', e => {
+        if (e.target.id === 'reportIssueModal') closeReportModal();
+      });
+    }
+    if (reportForm) reportForm.addEventListener('submit', submitIssueReport); 
 
     window.addEventListener('message', ev => {
       const d = ev.data;
@@ -2282,6 +2438,8 @@
     });
 
     document.addEventListener('keydown', e => {
+      if (!document.getElementById('reportIssueModal').classList.contains('hidden')) closeReportModal();
+      else if (!document.getElementById('uploadGuideModal').classList.contains('hidden')) closeUploadGuideModal(); 
       if (e.key !== 'Escape') return;
       if (!document.getElementById('customDialogModal').classList.contains('hidden')) return;
       if (!document.getElementById('uploadGuideModal').classList.contains('hidden')) closeUploadGuideModal();
@@ -2344,6 +2502,14 @@
         }
       }
     }, err => {
+    db.ref('reports').on('value', snapshot => {
+      const val = snapshot.val() || {};
+      state.reports = Object.entries(val)
+        .map(([id, item]) => ({ id, ...item }))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      updatePendingBadge();
+      if (state.activeView === 'admin') renderAdminPanel();
+    }, () => {});   
       state.loadingGames = false;
       refreshAllViews();
       hidePagePreloader();
