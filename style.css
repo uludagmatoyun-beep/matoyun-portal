@@ -2843,6 +2843,28 @@ body,
   border-radius: 13px;
   display: flex;
   flex-direction: column;
+  /* Firefox için ince özel çubuk */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
+}
+
+/* Chrome, Edge, Safari için karta özel ince çubuk */
+.gp-inner::-webkit-scrollbar {
+  width: 6px;
+}
+
+.gp-inner::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 8px 0;
+}
+
+.gp-inner::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.32);
+  border-radius: 999px;
+}
+
+.gp-inner::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.65);
 }
 
 .gp-header-strip {
