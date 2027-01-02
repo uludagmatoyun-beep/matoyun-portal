@@ -2538,31 +2538,62 @@
     ensureCardPreviewElements();
     clearTimeout(cardPreview.hideTimer);
 
+    const pop = cardPreview.el;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const headerOffset = 82;
+
+    // Masaüstü hover modunda kartın en az %65'i ekranda görünmüyorsa açma (yukarı fırlamayı önler)
+    if (!asModal && anchorEl) {
+      const r = anchorEl.getBoundingClientRect();
+      const visTop = Math.max(r.top, headerOffset);
+      const visBot = Math.min(r.bottom, vh);
+      const visibleRatio = r.height > 0 ? Math.max(0, visBot - visTop) / r.height : 0;
+      if (visibleRatio < 0.65) return;
+    }
+
     cardPreview.activeGameId = game.id;
     cardPreview.isModal = Boolean(asModal);
 
-    const pop = cardPreview.el;
     pop.innerHTML = `
-      <div class="gp-cover">
-        ${renderCoverMarkup(game)}
-        <button type="button" class="gp-close-btn" data-gp-close aria-label="Kapat">✕</button>
-      </div>
-      <div class="gp-body">
-        <div class="gp-tags">
-          <span class="tag-topic">${escapeHtml(game.grade)}. Sınıf</span>
-          <span class="tag-topic">${escapeHtml(game.topic || 'Matematik')}</span>
-          ${game.outcome ? `<span class="tag-code">${escapeHtml(game.outcome)}</span>` : ''}
-          ${game.term ? `<span class="tag-term">${escapeHtml(game.term)}</span>` : ''}
-        </div>
-        <h3 class="gp-title">${escapeHtml(game.title || 'Adsız Oyun')}</h3>
-        <p class="gp-desc">${escapeHtml(game.description || '')}</p>
-        <div class="gp-meta">
-          <span>Yapımcı: ${escapeHtml(game.creator || 'Öğrenci Yapımı')}</span>
+      <div class="gp-inner">
+        <div class="gp-header-strip">
+          <span>Hızlı Önizleme • ${escapeHtml(game.grade)}. Sınıf</span>
           <span>${Number(game.plays || 0)} oynanma</span>
         </div>
-        <div class="gp-actions">
-          <button type="button" class="btn btn-outline btn-sm" data-gp-guide="${escapeHtml(game.id)}">Öğretmen Kılavuzu</button>
-          <button type="button" class="btn btn-primary btn-sm" data-gp-play="${escapeHtml(game.id)}">▶ Oyna</button>
+        <div class="gp-cover">
+          ${renderCoverMarkup(game)}
+          <button type="button" class="gp-close-btn" data-gp-close aria-label="Kapat">✕</button>
+        </div>
+        <div class="gp-body">
+          <h3 class="gp-title">${escapeHtml(game.title || 'Adsız Oyun')}</h3>
+          <div class="gp-tags">
+            <span class="gp-tag">${escapeHtml(game.topic || 'Matematik')}</span>
+            ${game.outcome ? `<span class="gp-tag code">${escapeHtml(game.outcome)}</span>` : ''}
+          </div>
+          <p class="gp-desc">${escapeHtml(game.description || '')}</p>
+          <div class="gp-specs">
+            <div class="gp-spec-item">
+              <span>Ders Aşaması</span>
+              <strong>${escapeHtml(game.stage || 'Konu Pekiştirme')}</strong>
+            </div>
+            <div class="gp-spec-item">
+              <span>Önerilen Süre</span>
+              <strong>${escapeHtml(game.duration || '10-15 dk')}</strong>
+            </div>
+            <div class="gp-spec-item">
+              <span>Uygulama</span>
+              <strong>${escapeHtml(game.playMode || 'Bireysel / Tahta')}</strong>
+            </div>
+            <div class="gp-spec-item">
+              <span>Yapımcı</span>
+              <strong>${escapeHtml(game.creator || 'Öğrenci Yapımı')}</strong>
+            </div>
+          </div>
+          <div class="gp-actions">
+            <button type="button" class="btn btn-outline btn-sm" data-gp-guide="${escapeHtml(game.id)}">Öğretmen Kılavuzu</button>
+            <button type="button" class="btn btn-primary btn-sm" data-gp-play="${escapeHtml(game.id)}">▶ Oyna</button>
+          </div>
         </div>
       </div>`;
 
@@ -2576,33 +2607,41 @@
       openGameById(game.id);
     });
 
-    pop.classList.remove('hidden');
+    pop.classList.remove('hidden', 'is-left', 'is-right');
     pop.classList.toggle('is-modal', cardPreview.isModal);
     cardPreview.backdrop.classList.toggle('hidden', !cardPreview.isModal);
 
     if (!cardPreview.isModal && anchorEl) {
       const rect = anchorEl.getBoundingClientRect();
-      const popW = pop.offsetWidth || 370;
-      const popH = pop.offsetHeight || 380;
-      const gap = 12;
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      const popW = pop.offsetWidth || 360;
+      const popH = pop.offsetHeight || 420;
+      const gap = 14;
 
-      // Sağda yer varsa sağa, yoksa sola aç (akıllı yön)
       let left = rect.right + gap;
+      let side = 'is-right';
       if (left + popW > vw - 12) {
         left = rect.left - popW - gap;
+        side = 'is-left';
       }
       if (left < 12) {
         left = Math.max(12, Math.min(vw - popW - 12, rect.left));
       }
 
-      // Dikeyde ekrandan taşmasın
+      // Kartla hizalı kalsın, üst menünün altına veya ekran dibine taşmasın
       let top = rect.top;
       if (top + popH > vh - 12) {
-        top = Math.max(12, vh - popH - 12);
+        top = Math.max(headerOffset, vh - popH - 12);
+      }
+      if (top < headerOffset) {
+        top = headerOffset;
       }
 
+      // Okun ucunu kartın dikey ortasına hizala
+      const cardMidY = rect.top + rect.height / 2;
+      const arrowTop = Math.max(28, Math.min(popH - 28, cardMidY - top));
+      pop.style.setProperty('--arrow-top', `${Math.round(arrowTop)}px`);
+
+      pop.classList.add(side);
       pop.style.left = `${Math.round(left)}px`;
       pop.style.top = `${Math.round(top)}px`;
     }
@@ -2624,7 +2663,7 @@
           clearTimeout(cardPreview.showTimer);
           cardPreview.showTimer = setTimeout(() => {
             showCardPreview(game, card, false);
-          }, 300);
+          }, 320);
         });
 
         card.addEventListener('mouseleave', () => {
@@ -2632,7 +2671,6 @@
         });
       }
 
-      // Dokunmatik cihazlarda (veya kartın kapak/açıklama kısmına tıklanınca)
       card.addEventListener('click', (e) => {
         if (e.target.closest('button, a, input')) return;
         if (!canHover) {
@@ -2642,7 +2680,6 @@
     });
   }
  
-   
   function init() {
     const savedTheme = (() => {
       try { return localStorage.getItem(THEME_KEY) || 'light'; } catch (e) { return 'light'; }
